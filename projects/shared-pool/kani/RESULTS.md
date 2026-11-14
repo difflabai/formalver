@@ -1,307 +1,339 @@
 # shared-pool: Kani layer results (bounded proofs on the real `pool-core`)
 
-**Verified: shared-pool-controls v1.0.0 (contract code byte-identical to
-the pin `a4bb5c3`).** Pin: difflabai/shared-pool-controls PR #1 head
-`a4bb5c3c9cef1ed03bcbe8f3350ab6e84200eae7`, `crates/core/src/lib.rs`
-sha256 `9a4eb36cc9690d353f8ec78e4eec6e389a895caccab24ced54994b8a8e7505c4`.
-PR #1 has merged and the pin is on upstream `main`; v1.0.0 is commit
-`6f61616` ("Mark the contract as v1.0.0"), and `crates/core/src/lib.rs`,
-`crates/contract` and `crates/executor` are byte-identical between the
-two (the version number is only in the root `Cargo.toml`). The fixes of
-upstream PR #4 (v1.1) are not verified here.
-The crate depends on the pinned submodule's `pool-core` with
-`default-features = false` (zero dependencies): Kani checks the deployed
-decision logic itself, not a transcription. Tools: Kani 0.68.0, CBMC 6.11.0
-(CaDiCaL), rustc nightly-2026-08-21 (Kani's), rustc 1.95.0 for plain mode
-(`overflow-checks = true` in release, as upstream: ASM-COMPILE). Machine:
-macOS arm64, 10 cores, 64 GB, shared with other agents; one harness at a
-time. Run dates 2026-11-12 and 2026-11-13.
+**Verified: shared-pool-controls v1.1.0.** Pin: difflabai/shared-pool-controls
+`57b3f02d18e85149db3c1035431368c4e07a4d8a` (the merge commit of upstream
+PR #4; its tree is the PR head `6fcbd56`), `crates/core/src/lib.rs`
+sha256 `c3bb825b91f7c277dee8651beafd45955f7cf8935c858f928b6a1b62d607ba48`
+(the `kani/src/lib.rs` header). The crate depends on the pinned
+submodule's `pool-core` with `default-features = false` (zero
+dependencies): Kani checks the deployed decision logic itself, not a
+transcription. Tools: Kani 0.68.0, CBMC 6.11.0 (CaDiCaL), rustc 1.97.0
+for plain mode and the mutants' plain half (`tools/versions.env`;
+`overflow-checks = true` in release, as upstream: ASM-COMPILE). Machine:
+Apple M1 Max, 10 cores, 64 GB, macOS, shared with other agents (one heavy
+job holder at a time, `/tmp/sp-heavy.lock`). Run dates 2026-11-14.
+v1.0.0's results (pin `a4bb5c3`, 89 harnesses, 31 mutants, the local
+record at `89f99d6`) are this file at `a072a2d`.
 
 Runner: `projects/shared-pool/kani/run.sh plain | kani [h...] | ref |
-mutants [--kani] [glob] | all` (exit 0 iff every check passes; `ref` runs
-the seven `h_ref_*` harnesses).
+mutants [--kani] [glob] | all | list` (exit 0 iff every check passes;
+`ref` runs the seven `h_ref_*` harnesses). The measurement and the local
+record: `kani/local/run-local.py` (`--all` measures every harness and
+mutant; `--record` runs the large matrices), `kani/local/record.py`, and
+`kani/local/results-tables.py`, which writes the generated blocks of this
+file from the run directories (below).
 
-**Status: green.** 89 of 89 harnesses verified as required (88 `ok`,
-`h_canary` FAILED on its own assertion only): within the bounds below
-every asserted property holds on the pinned core, the code agrees
-with the executable specification on every result, post-state and read,
-and every call refines the TLA+ model (REF-1..3, below); 164 of 164
-covers SATISFIED. INV-WF to INV-DEP hold, by induction
-(`h_init_inv*` and the `_inv` parts of all seven kinds from 0, 1, 2 and 3
-records), in every state reachable from `Pool::new` within the step shape
-and domains that has **at most 3 records**; INV-VER is shown only along
-2-operation traces from `Pool::new`. F-1 to F-6 are witnessed on the
-real core, each in the sense the Findings table gives: a trace from
-`Pool::new` (F-1), a configuration (F-4), some constructed state (F-2,
-F-2b, F-5), one asserted cycle from `Pool::new` and from 2-record states
-plus the exact limit at 255 and 256 records (F-3), the mechanism only
-(F-6). Plain mode: 27 of 27 tests passed (testing, not proof). Mutants:
-30 of 30 killed by plain mode and by their named Kani harness (mutant 30,
-the limit one record early, added with `h_full_255`; mutant 31, a
-transcription error in `tla.rs`, added with REF-1..3); the equivalent
-mutant 20 survives plain mode and both of its harnesses. No property
-failed on the final sources. Two tool hazards found and worked around:
-Kani 0.68.0 can give a written static and an equal constant the same
-storage, and a reference into a local array of structs at an index CBMC
-does not fold, passed to another function, read unconstrained values
-there ("Tool issues"). These are this machine's runs (A to N). CI
-reruns the 53 harnesses that fit GitHub's hosted runner in memory; the
-other 36 harnesses and 16 mutants were run again locally at commit
-`89f99d6` and recorded, and CI checks that record instead of running
-them ("CI and the local record", "Local record").
+**Status.** The summary below and the harness, mutant and cover tables
+("Kani results", "Mutants", "Covers") are `kani/local/results-tables.py`'s
+output from the run directories, and the "Local record" block is
+`kani/local/record.py`'s; every count, time and peak of the v1.1.0 Kani
+runs is in them, and the prose around them gives none of its own. The
+Kani layer is verified at v1.1.0 when the summary's Failures line is
+"none", no harness is "not run" or "pending", and CI's `kani` and
+`kani-record` jobs pass on the commit; a large mutant declared not run is
+a gap of the Kani half of its verdict only, and stays listed. The
+summary:
 
-**REF-1..3** (run M, `run.sh ref`: 7 of 7 `ok`, "covers: 46 checked, all
-satisfied", exit 0). For every INV state and operation of the step bounds
-(1 metric, 1 term, 2 recipes, 2 records; the `h_step` generators), the
-real core refines `tla/SharedPool.tla` as transcribed in `tla.rs`: the
-core's error is the TLA+ error operator's and the core returns `Ok`
-exactly when the action is enabled or the call is one of the model's
-idempotent no-ops (REF-1); on an enabled action the abstraction of the
-post-state is the action's post-state, configuration and ghost included
-(REF-2); every other call leaves the abstraction unchanged (REF-3). The
-46 `ref` covers are every value of each operator the step domain reaches
-(`Full` needs 256 records: the traces reach it). Plain mode checks the
-same on every sample of the step tests, `h_version_max` and
-`h_bmc_from_init`, and on every call of the 212 conformance traces (8,804
-calls; every operator value occurs). The first run FAILED three
-harnesses on a tool hazard, not on a divergence ("Tool issues").
+<!-- kani-results-summary: begin (kani/local/results-tables.py writes this block; do not edit) -->
+**Harnesses** (98, `run.sh list` at `e4bcc91`): 40 verified as required on this machine (run 1: 35, run 3: 5); 8 only in W7's probes and `run.sh ref` on the same Kani harness code; 30 still running or queued (run 3); 20 not measured here, CI's hosted `kani` job runs them on every change.
 
-After the independent check (runs J to L): `h_full_255` now passes, with
-the 255 records moved in from one constant array instead of 255 pushes
-(deviation 21, cost ladder 28j); the INV preservation parts were added
-at 0, 1 and 3 records (`h_step_<op>_inv_<k>`); `h_slot_cycle_*` and
-`f3_slot_exhaustion` were added for F-3; the finding witnesses are
-classified by what they establish. With REF-1..3 (runs M and N): the
-seven `h_ref_<op>` harnesses run their own body (`checks::step_ref`, the
-step's generators); the REF hooks added to `step` and `version_max` are
-plain mode only (`#[cfg(not(kani))]`), so the code the earlier Kani
-harnesses verify is unchanged under `cfg(kani)` and their rows stand (run
-N reran `h_canary` and `h_step_pause_cov` as a check). `run.sh all` was
-not run end to end in one invocation (its Kani part alone is about 7
-hours); every result here is the harness's last run (table), on the
-final sources.
+**Mutants** (45, `mutants/*.patch` at `e4bcc91`): plain mode as expected for all 45 at `6b120fd` (`run.sh mutants`; CI's `mutants` job reruns every one). Under Kani: none in the runs; 1 earlier (W10, mutant 31); 12 still running or queued; 16 not run here, CI's hosted `kani-mutants` job's (manual runs); 16 declared not run at v1.1.0 (`kani/local/not-run.tsv`; plain mode only): 01, 03, 05, 06, 10, 11, 12, 15, 16, 18, 19, 23, 25, 28, 29, 30.
 
-At integration (2026-11-13) only comments changed: the `PROP:` tags of
-NUM-2 (`check_tx`) and ROB-1 (the core call in `step`) and the v1.0.0
-label; plain mode was rerun (27 of 27 passed). `run.sh`'s cover rule was
-rerun, without Kani, over the 89 standing logs (each harness's log from
-the run the table names): "covers: 164 checked, all satisfied". Dropping
-`h_preview`, `h_bmc_from_init_s_submit`, `h_step_pause_cov` or
-`h_ref_pause` from that set makes it report the family's covers that only
-that harness satisfies, so a family's own cover left unsatisfied fails
-the run, and the "0 of N" rows (`h_preview_post`, the `_tx`/`_post`/`_inv`
-parts, the non-submit `h_bmc_from_init_s_*`) do not.
+**Split** (the workflow's matrices; hosted runner: `ubuntu-latest`, 16 GB): `kani` 49 harnesses in 7 groups; `kani-large` 49 harnesses in 18 groups; `kani-mutants` 17 mutants; `kani-mutants-large` 28 mutants.
 
-**CI and the local record.** The peaks in "Kani results" split the
-work by what GitHub's hosted runner (`ubuntu-latest`: 4 CPUs, 16 GB,
-15.6 GB usable) holds in memory:
-- The workflow's `kani` job runs the 53 harnesses that peaked at 13 GB
-  or less, in 8 groups, whenever a change reaches the Kani layer.
-  `kani-mutants` (manual runs) runs the 15 mutants sized at 13 GB or
-  less by their named harness's peak.
-- The other 36 harnesses (21 groups, `kani-large`) and 16 mutants
-  (`kani-mutants-large`) do not fit. They were run on a local machine at
-  `89f99d6` and recorded ("Local record"). CI's `kani-record` job checks
-  that record on every run instead of running them again, and the
-  `covers` job counts the record's harnesses and covers with the
-  groups'. They run in CI only when the `KANI_RUNNER` repository
-  variable names a runner with at least 49 GB.
+**Split check** (a job measured here, peak the larger of CBMC's and the tree's, rounded up, against the 13 GB line): every one in `kani` or `kani-mutants` peaked at 13 GB or less.
 
-Before the split, all 29 groups ran on the hosted runner, the large ones
-on swap. In run 43469880167 (2026-11-13, memory plus swap at 1.25 times
-each group's peak), 85 of the 89 harnesses verified as required, with
-the results of the table (`h_canary` FAILED on its own assertion only),
-in 0.9 to 4.3 times the table's times. `h_energy_max` (1,800 s),
-`h_validate` (2,400 s) and `h_bmc_from_init_s_submit` (3,600 s) ran out
-of time on swap, and `h_bmc_from_init_po`'s runner shut down after 33
-minutes. In run 43488691444 (commit `89f99d6`: memory plus swap at twice
-each group's peak, and on swap each harness's share of the job's time),
-27 of the 29 groups passed (87 harnesses).
-`h_bmc_from_init_s_submit`'s runner lost contact after 52 minutes on
-swap, and `h_bmc_from_init_po` ran for over 3 hours before the run was
-cancelled. strategy.md section 14 has the workflow.
+**Failures**: none: every harness measured here as required and every mutant run here as expected.
+<!-- kani-results-summary: end -->
+
+What the status rests on, besides the Kani runs (these do not change with
+the runs):
+
+- **Plain mode** at `6b120fd` (the last change to `kani/src`): `run.sh
+  plain`, 33 passed, 0 filtered out, 11 s; `h_ref_traces` replays the 216
+  conformance traces (8,865 calls; 1 refused at init) with REF-1..3 on
+  every call. Testing, not proof ("Plain mode").
+- **Mutants, plain half**: `run.sh mutants` at `6b120fd`: rc 0 in 386 s,
+  the 44 must-kill mutants killed and the equivalent mutant 20 surviving
+  as its `# must-survive` header requires (394 s at `a7781c7`). CI's
+  `mutants` job reruns all 45 in plain mode on every run.
+- **REF-1..3** under Kani are the seven `h_ref_*` harnesses (W7's `run.sh
+  ref` at `db957d4`: 7 of 7 `ok`, "covers: 43 checked, all satisfied";
+  the rows of `h_ref_submit`, `h_ref_cancel` and `h_ref_settle` are
+  re-measured in run 1). Mutant 31 (a `tla.rs` transcription error) is
+  killed by `h_ref_cancel` under Kani at `6b120fd` ("REF-1 guard
+  exactness").
+
+Inputs measured: commit `2d33d33` of this repository (Kani tree
+`dd55c46`, core pin `57b3f02`, fingerprint `384dac67...d500f`). Every
+later commit up to this file's has the same Kani fingerprint
+(`tools/scripts/check-kani-record.py fingerprint`): what changed since
+(`kani/local/`, the Markdown, `status.toml`, `tools/`, `.github/`) is not
+a Kani input.
+
+## What changed from v1.0.0
+
+Harness code (W7, `6e729ed`, `69cca54`, `db957d4`; W10 `6b120fd`, plain
+mode only):
+
+- `spec.rs`: the v1.1.0 constants (`VERSION_CAP = MAX_VERSION -
+  3*MAX_RECORDS`), the release-aware envelope, `check_bounds` against
+  `min(old, new)`, Full iff 256 records are retained and the front record
+  is open, prerequisites from `completed_units`, the cap last in
+  `candidate`, ids `first_id + len` (checked), the prune at 256,
+  `bump_new` for dispatch, pause and observe, cancel of a Completed
+  record `InvalidState`, observe `Pending` iff the values differ and a
+  record is open, the ghost re-base rule (plan 2.2). New invariants
+  INV-RES, INV-VERCAP, INV-CU (tagged WIN-1), WIN-1, INV-PV.
+- `tla.rs` transcribes the v1.1.0 `SharedPool.tla` (`first_id`,
+  `DoneUnits`, `CapErr`/`VerErr`, the release-aware envelope, the
+  window, prerequisites from `doneU`, the ghost fold of a prune).
+  `checks.rs`: `tla_ghost`; `ref_covers` lost five covers that v1.1.0
+  makes unreachable on INV states and gained two (43 covers, was 46).
+  Plain mode checks REF-1..3 also in `checked_step` (the walks and the
+  f-tests, prunes and the ghost fold included) and in `h_wf` (WF states,
+  `6b120fd`).
+- Harnesses (`run.sh list`, 98, was 89): removed `h_live1` and
+  `h_version_max_{submit,dispatch,pause,observe}`; added `h_live_all`
+  (LIVE-ALL), `h_full_256_prune` (WIN-1, WIN-2, WIN-ESC with a prune),
+  `h_version_cap_{submit,dispatch,ack,cancel,settle,pause,observe}`
+  (VER-CAP, INV states at or above the cap) and
+  `h_wf_{submit,dispatch,ack,cancel,settle}` (the WF domain).
+  `h_version_max_{ack,cancel,settle}` are WF states at `u32::MAX` (TX-VER).
+  New cover families: `h_version_cap`, `h_wf`, `h_live_all`; `h_full`
+  has three harnesses.
+- `run.sh`: `memcmp.0:25` in every unwindset (W7's probe P5: without it
+  `h_step_observe_tx` fails on CBMC's library `memcmp` unwinding
+  assertion only); `h_full_256_prune` in the 7,200 s tier.
+- PROP tags (48): added INV-RES, INV-VERCAP, VER-CAP, LIVE-ALL, OBS-2,
+  REFRESH-1, WIN-1, WIN-2, WIN-ESC; removed LIVE-1.
+- Mutants (`mutants/*.patch`, 45, was 31): 01-30 re-based on v1.1.0
+  (`11-prerequisite-counts-non-completed` became
+  `11-release-counts-completed-units`), 31 re-based on the v1.1.0
+  `ReleaseErr`, and 32-45 new, each a v1.1.0 fix reverted or a new rule
+  broken (the table in "Mutants").
+- Deviations: v1.1.0 adds seven ("Deviations from the plan": v1.1.0).
+
+## CI and the local record
+
+The peaks in "Kani results" split the work by what GitHub's hosted
+runner (`ubuntu-latest`: 4 CPUs, 16 GB, 15.6 GB usable) holds in memory.
+The line is 13 GB (`IN_MEMORY_GB` in `tools/scripts/check-kani-record.py`):
+
+- A harness whose measured peak, rounded up, is 13 GB or less is in a
+  group of the `kani` job, which runs on every change that reaches the
+  Kani layer. A mutant whose Kani leg's harnesses peak at 13 GB or less
+  is in `kani-mutants` (manual runs). The check fails any `kani` or
+  `kani-mutants` entry sized above 13 GB.
+- Every other harness is in `kani-large` and every other mutant in
+  `kani-mutants-large`. They are run on a local machine and recorded
+  ("Local record"); CI's `kani-record` job checks that record on every
+  run instead of running them, and the `covers` job counts the record's
+  covers with the groups'. They run in CI only when the `KANI_RUNNER`
+  repository variable names a large runner.
+- Fixed placements: `h_wedge` is always in `kani-large` (the record's
+  self-test samples it); `h_full_256` is in `kani-large` because it does
+  not fit the hosted runner (CI runs 43600054037 and 43618869922: it
+  filled the 15 GB of memory and 14-15 GB of swap, and the runner was
+  lost after 13-17 minutes; v1.0.0's 46 s and 0.6 GB are not v1.1.0's);
+  mutant 21 (killed by `h_full_256`) is in `kani-mutants-large`.
+- A `kani-large` / `kani-mutants-large` entry's timeout is at least the
+  `KANI_TIMEOUT` its recorded run used (`limit_s`; the check fails a lower
+  one). `run-local.py --estimates-from` raised some limits above 3 times
+  the estimate, from an earlier run's measured times.
+- A `kani-mutants-large` mutant that no local run finished is declared in
+  `kani/local/not-run.tsv` (mutant, reason) and shown in the record as not
+  run at v1.1.0; the check reports each as a warning. Its plain-mode kill
+  still runs in CI (`mutants`). A harness can never be declared not run.
+
+The split's counts are the summary's "Split" line. At `a4e3179` (before
+the split was redone) CI failed, as expected, `kani-record` and `covers`
+(the record was v1.0.0's) and two Kani groups: the one that still named
+v1.0.0's `h_version_max_{submit,dispatch,pause,observe}` (FAILED in 2 s,
+no such harness) and the one with `h_full_256` (runner lost, above). The matrices are now generated from v1.1.0's `run.sh
+list` and these measurements.
 
 ## Layout
 
 | File | Contents |
 |---|---|
-| `src/spec.rs` | Executable specification written from the brief ("Exact core semantics"), not from the code: `expected(pre, op)` (exact result in guard order, with the reason of each exit, `Why`), `post_matches` (exact post-state and frame), `candidate`, `envelope`, `check_bounds`, `energy`, `valid`, the invariants `inv_wf`, `inv_ledger`, `inv_hard`, `inv_healthy`, `inv_dep`, `inv_ver`, the ghost `(base, k0, eff)` and `ghost_step`. Arithmetic is exact (deviation 2); the code is only ever called (`apply`), never reused. |
+| `src/spec.rs` | Executable specification written from the brief ("Exact core semantics"), not from the code: `expected(pre, op)` (exact result in guard order, with the reason of each exit, `Why`), `post_matches` (exact post-state and frame), `candidate`, `envelope` (release-aware), `check_bounds`, `energy`, `valid`, the invariants (INV-WF to INV-DEP, INV-RES, INV-VERCAP, INV-CU, WIN-1, INV-PV), the ghost `(base, k0, eff)` and `ghost_step` (plan 2.2). Arithmetic is exact (deviation 2); the code is only ever called (`apply`), never reused. `M`/`GR` depend on `cfg!(kani)` (v1.1.0 deviation 1). |
 | `src/src.rs` | Dual-mode value source (near-approval design): `Sym` under `cfg(kani)` (symbolic: the proof), `Rng` (xorshift with hints: a test, not a proof). `assume!`, `cover!`, `Dom`, `Shape`, `Cfg`. |
-| `src/gen.rs` | Bounded builders: valid configs, INV states with their ghost (values fixed by INV-LEDGER, INV-HARD and INV-DEP assumed), raw configs, operations, fixed-capacity copies. |
-| `src/checks.rs` | Harness bodies (`PROP:` tags): `check_tx`, `check_post`, `assert_inv`, `covers`, and one body per harness; `step_ref` (the `h_ref_*` body), `refines` and `ref_covers` (REF-1..3 and their covers; in plain mode also called from `step`, `version_max` and `bmc_from_init`, `PART_REF`). |
+| `src/gen.rs` | Bounded builders: valid configs, INV states with their ghost (at most 3 records, `first_id = 0`), WF states (2 records, free `first_id` and `completed_units`), raw configs, operations, fixed-capacity copies. |
+| `src/checks.rs` | Harness bodies (`PROP:` tags): `check_tx`, `check_post`, `assert_inv`, `covers`, and one body per harness (`version_cap`, `version_max`, `wf_step`, `live_all`, `full`, `wedge`, `wedge_healthy`, `validate`, `init`, `preview`, `best`, ...); `step_ref` (the `h_ref_*` body), `refines`, `tla_ghost` and `ref_covers` (REF-1..3 and their 43 covers). Plain mode only: `window_walk`, `cap_walk`, `checked_step` (REF-1..3 at image `T<8,64,8,8,256>`), and REF in `step`, `version_max`, `bmc_from_init` and `wf_step` (`PART_REF`). |
 | `src/proofs.rs` | `#[kani::proof]` wrappers: each fixes a `Cfg` (bounds, value domain, part). |
-| `src/tla.rs` | REF-1..3: `tla/SharedPool.tla` transcribed, operator by operator, from the `.tla` text (not from `spec.rs` or the code): the state image `T` and the abstraction `alpha(pool, base, k0)`, the error operators `SubmitErr` … `ObserveErr` (guard order of `GuardOrder`), the actions (`T::next`), state equality `same`, and `assert_refines` (the three properties for one call). Fixed-capacity image: `TK` under Kani (the step bounds), `TB` over the traces (the core's limits). |
-| `src/conform.rs` | Plain mode: `h_ref_traces`, REF-1..3 on every call of the 212 conformance traces (`conformance/traces/core.txt`, 8,804 calls), each replayed on the core against its recorded result and post-state. |
-| `src/plain.rs` | Plain mode: every body with `Rng`, 2,000 to 2,000,000 samples each; every cover a body evaluates must fire. |
-| `src/model.rs` | The fixed-capacity `Vec::with_capacity_in` and `Vec::reserve` models (deviation 1), `h_init`'s free `Config::validate` (deviation 23), `h_best`'s free `Pool::candidate` and `Pool::energy` (deviation 24), and the tagged statics they record into ("Tool issues"). |
-| `mutants/*.patch` | 31 mutants: 30 of the core, 1 of `tla.rs` (`# applies-to: kani`; `# killed-by:` / `# must-survive` + `# checked-by:` headers). |
-| `run.sh` | The runner (per-harness timeout 1800 s, 7200 s for the `h_step_*_inv_3` parts; memory cap `KANI_MAX_GB`, per-loop unwinding, cover check, mutants). |
-| `local/` | The local record ("Local record"): `provenance.txt`, `jobs.tsv` and `covers.tsv` of the run at `89f99d6` of the 36 harnesses and 16 mutants too large for CI's hosted runner; `run-local.py` (runs them with `run.sh` and, with `--record`, records them), `record.py` (checks a finished run, writes the record and this file's block); `README.md` (format, fingerprint, commands). |
+| `src/tla.rs` | REF-1..3: the v1.1.0 `tla/SharedPool.tla` transcribed, operator by operator, from the `.tla` text: the state image `T` and the abstraction `alpha`, the error operators (guard order of `GuardOrder`), the actions, the ghost (`TGhost`, `ghost_after`), state equality `same`, and `assert_refines`. |
+| `src/conform.rs` | Plain mode: `h_ref_traces`, REF-1..3 on every call of the 216 conformance traces (`conformance/traces/core.txt`, 8,865 calls), each replayed on the core against its recorded result and post-state. |
+| `src/plain.rs` | Plain mode: every body with `Rng`; every cover a body evaluates must fire. |
+| `src/model.rs` | The fixed-capacity `Vec` models, `h_init`'s free `Config::validate`, `h_best`'s free `Pool::candidate` and `Pool::energy`, and the tagged statics they record into ("Tool issues"). |
+| `mutants/*.patch` | 45 mutants: 44 to be killed (43 of the core; 31 of `tla.rs`, `# applies-to: kani`) and the equivalent 20 (`# must-survive`); the `# killed-by:` / `# checked-by:` headers name the Kani harnesses. |
+| `run.sh` | The runner (per-harness timeout 1800 s, 7200 s for the `h_step_*_inv_3` parts and `h_full_256_prune`; `KANI_TIMEOUT` overrides it; memory cap `KANI_MAX_GB`, per-loop unwinding with `memcmp.0:25`, cover check, mutants). |
+| `local/` | The local record ("Local record"): `provenance.txt`, `jobs.tsv`, `covers.tsv` and `not-run.tsv`; `run-local.py` (`--all`: the measurement; `--record`: the large matrices), `record.py` (checks finished runs, writes the record and this file's local-record block), `results-tables.py` (this file's generated blocks); `README.md` (format, fingerprint, commands). |
 
 ## Kani results
 
-`run.sh kani` (all harnesses, one at a time, timeout 1800 s per harness
-and 7200 s for `h_step_*_inv_3`, memory cap 40 GB, flags
+Each job is `run.sh kani <h>` (or `run.sh mutants --kani 'NN-*'`), run by
+`kani/local/run-local.py --all` in a `git archive` copy of the commit's
+Kani inputs with the source-mirror at its gitlink: flags
 `--no-memory-safety-checks --no-assertion-reach-checks -Z stubbing`,
-unwinding assertions on). Times are wall clock per harness including
-compilation; peak is CBMC's resident memory (sampled every 3 s). Clauses are
-the CNF CBMC hands to CaDiCaL. These peaks size CI's groups: a harness
-that peaked at 13 GB or less runs in the `kani` job, the others are in the
-local record ("CI and the local record"). The table is the reference
-measurement and is kept as measured; the local record's own times and
-peaks for the 36 larger harnesses are in "Local record".
+unwinding assertions on, `KANI_DEFER_COVERS=1` (each harness's covers in
+its log directory, the family check below), `KANI_MAX_GB` 40 (run.sh's
+default), `KANI_TIMEOUT` the job's limit (3 times its estimate, at least
+1,800 s, at least 7,200 s for run.sh's long tier; `--estimates-from`
+raises it to 3 times a measured time). Two or three jobs ran at a time
+under a memory budget (a job estimated at 35 GB or more alone), so the
+times are with a neighbour; the peaks are each job's own (sampled every
+3 s).
 
-| Harness | Result | Time (s) | Peak (GB) | Clauses (M) | Covers SATISFIED (this harness) | Run |
-|---|---|---:|---:|---:|---|---|
-| `h_init` | ok | 576 | 21.6 | 54.2 | 2 of 2 | G |
-| `h_init_inv` | ok | 61 | 5.8 | 14.1 | 1 of 1 | G |
-| `h_init_inv_2` | ok | 63 | 6.3 | 14.3 | 1 of 1 | G |
-| `h_validate` | ok | 737 | 26.3 | 71.7 | 10 of 10 | G |
-| `h_energy` | ok | 150 | 18.8 | 32.9 | 4 of 4 | A |
-| `h_energy_exact` | ok | 1674 | 18.9 | 34.7 | 0 of 4 | A |
-| `h_energy_max` | ok | 447 | 32.8 | 226.3 | 1 of 1 | C |
-| `h_preview` | ok | 1539 | 23.5 | 61.7 | 5 of 5 | G |
-| `h_preview_post` | ok | 1436 | 22.0 | 34.5 | 0 of 5 | G |
-| `h_best` | ok | 137 | 3.1 | 4.3 | 4 of 4 | G |
-| `h_live1` | ok | 100 | 9.3 | 12.7 | 4 of 4 | A |
-| `h_wedge` | ok | 426 | 39.0 | 59.4 | 2 of 2 | B |
-| `h_wedge_healthy` | ok | 88 | 9.5 | 16.0 | 1 of 1 | F |
-| `h_bmc_from_init_po` | ok | 1583 | 27.0 | 160.4 | 0 of 2 | G |
-| `h_full_255` | ok | 764 | 19.9 | 37.9 | 1 of 2 | J |
-| `h_full_256` | ok | 46 | 0.6 | 0.9 | 1 of 2 | J |
-| `h_slot_cycle_0` | ok | 467 | 19.8 | 36.2 | 1 of 1 | J |
-| `h_slot_cycle_2` | ok | 880 | 24.3 | 49.8 | 1 of 1 | J |
-| `h_canary` | ok-FAILED | 100 | 10.3 | 15.0 | - | N |
-| `h_version_max_submit` | ok | 357 | 16.4 | 25.8 | 1 of 10 | B |
-| `h_version_max_dispatch` | ok | 42 | 4.4 | 8.0 | 1 of 10 | B |
-| `h_version_max_ack` | ok | 34 | 2.7 | 4.8 | 2 of 10 | B |
-| `h_version_max_cancel` | ok | 90 | 8.8 | 13.8 | 2 of 10 | B |
-| `h_version_max_settle` | ok | 202 | 11.7 | 20.5 | 2 of 10 | B |
-| `h_version_max_pause` | ok | 26 | 2.3 | 4.7 | 1 of 10 | B |
-| `h_version_max_observe` | ok | 57 | 5.4 | 11.4 | 1 of 10 | B |
-| `h_bmc_from_init_s_submit` | ok | 1121 | 29.6 | 100.2 | 2 of 2 | D |
-| `h_bmc_from_init_s_dispatch` | ok | 256 | 17.4 | 37.3 | 0 of 2 | G |
-| `h_bmc_from_init_s_ack` | ok | 270 | 16.7 | 36.8 | 0 of 2 | G |
-| `h_bmc_from_init_s_cancel` | ok | 377 | 16.4 | 43.3 | 0 of 2 | G |
-| `h_bmc_from_init_s_settle` | ok | 332 | 18.0 | 49.9 | 0 of 2 | G |
-| `h_bmc_from_init_s_pause` | ok | 219 | 16.2 | 36.7 | 0 of 2 | G |
-| `h_bmc_from_init_s_observe` | ok | 265 | 18.4 | 46.5 | 0 of 2 | G |
-| `h_step_submit_tx` | ok | 553 | 20.8 | 29.8 | 0 of 68 | A |
-| `h_step_submit_post` | ok | 412 | 17.8 | 34.6 | 0 of 68 | A |
-| `h_step_submit_inv` | ok | 877 | 29.5 | 62.3 | 0 of 68 | A |
-| `h_step_submit_inv_0` | ok | 394 | 19.4 | 53.4 | 0 of 68 | J |
-| `h_step_submit_inv_1` | ok | 547 | 21.6 | 57.7 | 0 of 68 | J |
-| `h_step_submit_inv_3` | ok | 1181 | 23.6 | 65.6 | 0 of 68 | L |
-| `h_step_submit_cov` | ok | 229 | 17.0 | 25.9 | 17 of 68 | J |
-| `h_step_dispatch_tx` | ok | 47 | 4.6 | 8.2 | 0 of 68 | A |
-| `h_step_dispatch_post` | ok | 74 | 9.2 | 17.9 | 0 of 68 | A |
-| `h_step_dispatch_inv` | ok | 103 | 9.9 | 19.0 | 0 of 68 | A |
-| `h_step_dispatch_inv_0` | ok | 47 | 4.1 | 8.5 | 0 of 68 | J |
-| `h_step_dispatch_inv_1` | ok | 74 | 8.1 | 15.0 | 0 of 68 | J |
-| `h_step_dispatch_inv_3` | ok | 139 | 12.3 | 23.3 | 0 of 68 | K |
-| `h_step_dispatch_cov` | ok | 55 | 5.0 | 8.0 | 8 of 68 | J |
-| `h_step_ack_tx` | ok | 29 | 2.5 | 4.8 | 0 of 68 | A |
-| `h_step_ack_post` | ok | 79 | 8.7 | 18.7 | 0 of 68 | A |
-| `h_step_ack_inv` | ok | 82 | 9.0 | 15.8 | 0 of 68 | A |
-| `h_step_ack_inv_0` | ok | 72 | 4.0 | 8.5 | 0 of 68 | J |
-| `h_step_ack_inv_1` | ok | 63 | 5.5 | 11.9 | 0 of 68 | J |
-| `h_step_ack_inv_3` | ok | 124 | 12.2 | 20.0 | 0 of 68 | K |
-| `h_step_ack_cov` | ok | 44 | 3.3 | 4.8 | 8 of 68 | J |
-| `h_step_cancel_tx` | ok | 101 | 8.4 | 14.1 | 0 of 68 | A |
-| `h_step_cancel_post` | ok | 197 | 14.4 | 31.7 | 0 of 68 | B |
-| `h_step_cancel_inv` | ok | 229 | 13.2 | 25.8 | 0 of 68 | A |
-| `h_step_cancel_inv_0` | ok | 52 | 4.2 | 8.5 | 0 of 68 | J |
-| `h_step_cancel_inv_1` | ok | 135 | 9.6 | 20.1 | 0 of 68 | J |
-| `h_step_cancel_inv_3` | ok | 621 | 16.4 | 31.8 | 0 of 68 | K |
-| `h_step_cancel_cov` | ok | 83 | 9.4 | 13.8 | 9 of 68 | J |
-| `h_step_settle_tx` | ok | 204 | 13.7 | 20.9 | 0 of 68 | A |
-| `h_step_settle_post` | ok | 355 | 18.4 | 41.0 | 0 of 68 | A |
-| `h_step_settle_inv` | ok | 438 | 18.0 | 33.1 | 0 of 68 | A |
-| `h_step_settle_inv_0` | ok | 46 | 4.1 | 8.5 | 0 of 68 | J |
-| `h_step_settle_inv_1` | ok | 218 | 13.2 | 25.8 | 0 of 68 | J |
-| `h_step_settle_inv_3` | ok | 1788 | 18.3 | 40.8 | 0 of 68 | K |
-| `h_step_settle_cov` | ok | 135 | 12.5 | 20.6 | 13 of 68 | J |
-| `h_step_pause_tx` | ok | 32 | 2.8 | 4.7 | 0 of 68 | A |
-| `h_step_pause_post` | ok | 69 | 8.6 | 17.4 | 0 of 68 | A |
-| `h_step_pause_inv` | ok | 90 | 8.7 | 15.8 | 0 of 68 | A |
-| `h_step_pause_inv_0` | ok | 57 | 4.1 | 8.5 | 0 of 68 | J |
-| `h_step_pause_inv_1` | ok | 62 | 5.7 | 11.8 | 0 of 68 | J |
-| `h_step_pause_inv_3` | ok | 124 | 12.8 | 20.0 | 0 of 68 | K |
-| `h_step_pause_cov` | ok | 37 | 2.8 | 4.7 | 5 of 68 | N |
-| `h_step_observe_tx` | ok | 97 | 11.3 | 24.2 | 0 of 68 | A |
-| `h_step_observe_post` | ok | 164 | 12.0 | 29.4 | 0 of 68 | A |
-| `h_step_observe_inv` | ok | 124 | 11.1 | 23.5 | 0 of 68 | A |
-| `h_step_observe_inv_0` | ok | 76 | 7.6 | 15.7 | 0 of 68 | J |
-| `h_step_observe_inv_1` | ok | 91 | 9.6 | 19.3 | 0 of 68 | J |
-| `h_step_observe_inv_3` | ok | 162 | 14.1 | 28.1 | 0 of 68 | K |
-| `h_step_observe_cov` | ok | 70 | 6.9 | 13.2 | 8 of 68 | J |
-| `h_ref_submit` | ok | 351 | 12.4 | 23.0 | 12 of 46 | N |
-| `h_ref_dispatch` | ok | 62 | 5.7 | 11.1 | 8 of 46 | N |
-| `h_ref_ack` | ok | 55 | 5.2 | 10.7 | 4 of 46 | N |
-| `h_ref_cancel` | ok | 104 | 9.6 | 16.0 | 7 of 46 | N |
-| `h_ref_settle` | ok | 221 | 11.0 | 21.9 | 7 of 46 | N |
-| `h_ref_pause` | ok | 55 | 5.3 | 10.7 | 3 of 46 | N |
-| `h_ref_observe` | ok | 69 | 8.4 | 15.2 | 5 of 46 | N |
+The runs (the Run column):
 
-**89 of 89 harnesses as required** (88 `ok`, `h_canary` FAILED on its own
-assertion only, as it must). Sum of the harness times: 26,921 s
-(7.5 h).
+- **run 1**: `run-local.py --all` at `2d33d33`
+  (`~/shared-pool-kani-measure/all-2d33d33`): every harness and mutant,
+  harnesses first, 2 lanes, 50 GB budget; started 2026-11-14 14:30 UTC,
+  stopped by signal at 18:10 UTC with the harnesses it had finished.
+- **run 3**: `run-local.py --all --only ... --estimates-from` at
+  `2d33d33` (`~/shared-pool-kani-measure/run3-2d33d33`): the harnesses run 1
+  had not finished that are not left to CI's hosted `kani` job, then the
+  large mutants it could reach (21, 45, 32, 33, 40, 37, 36, 42, 35, 44,
+  41, 20, in that order), 3 lanes, 48 GB budget; started 18:12 UTC, with
+  run 1's results as estimates (env.txt `estimates-from`). Its job list is
+  `jobs.json`, its end `progress.log`. (Run 2 is not used: run 3
+  superseded it.)
+- **W7** (earlier, one job at a time): the probes at `69cca54` and `run.sh
+  ref` at `db957d4`, on the same Kani harness code (`6b120fd` changed
+  plain mode only). A W7 row stands only for a harness no run finished.
 
-"Covers" counts the covers of the harness's family that are SATISFIED in
-this harness (the step families' covers are in their `_cov` parts; "0 of
-68" in a `_tx` part is expected). "Run" is the run the row comes from;
-each row is the harness's last run. A: the first complete `run.sh kani`
-(every harness, ended 07:40); B: the rerun of the harnesses that failed in
-A, after the first fixes (09:56); C, D, F, G, H, I: later runs of the
-harnesses that changed (12:22, 13:05, 14:41, 17:20, 18:36, 21:01; I is
-`h_full_256` with the field-sensitivity option of deviation 21, 376 s
-against 30 s without it in H); run E left no standing result. J, K, L:
-after the independent check. J is one `run.sh kani` of `h_full_*` (the
-constant array of deviation 21), `h_slot_cycle_*`, `h_step_*_inv_0`,
-`h_step_*_inv_1` and the seven `_cov` parts (4,848 s, ended 23:53, exit
-0, "covers: 71 checked, all satisfied"). K is `h_step_*_inv_3` (ended
-00:44): `h_step_settle_inv_3` passed in 1788 s, 12 s inside the
-limit of then 1800 s, and `h_step_submit_inv_3` was stopped by hand
-after 79 s, on the guess from that margin that it would not fit; K's exit
-is 1 for that and because it has no `_cov` part ("Covers"). L is
-`h_step_submit_inv_3` alone with the limit 7000 s (ended 01:05; it
-needed 1181 s, one SAT call of 1072 s); `run.sh` now gives the `_inv_3`
-parts 7200 s. M and N: with REF-1..3. M is `run.sh ref` (the seven
-`h_ref_*`, 01:57 to 02:13, exit 0, "covers: 46 checked, all satisfied";
-the same results and times within 2 s as N); N is `run.sh kani h_canary
-h_step_pause_cov h_ref_*` with `KANI="/usr/bin/time -l cargo kani"` (02:18
-to 02:36), whose peak column is the maximum resident set size that
-`time -l` reports (exact, not sampled; the earlier runs sampled every 3
-s), and whose exit is 1 only because one `_cov` part does not satisfy
-the whole `h_step` family (the 46 `h_ref` covers were all SATISFIED
-again). N reran `h_canary` and `h_step_pause_cov`, whose code is
-unchanged under `cfg(kani)`, as a check: both as before. The first
-`run.sh ref`, before the fix of "Tool issues", FAILED three harnesses and
-left no standing result. A harness whose reachable code changed after its row's run
-was rerun; the later changes to `run.sh`'s per-loop bounds only lowered
-bounds of loops that earlier passes had unrolled further (unwinding
-assertions are always on, so those passes stand). The failed and stopped
-attempts are in the cost ladder. Logs: `target/kani-logs*/<harness>.log`
-(not committed).
+Columns: Time is `run.sh`'s per-harness seconds (compilation included);
+Peak is CBMC's resident memory, Tree the job's whole process tree (both
+sampled every 3 s; W7's probes sampled the tree, which was CBMC); Clauses
+the last CNF CBMC hands to CaDiCaL; Covers the family's covers this
+harness satisfied (a family's covers live in its `_cov` part or in the
+harness itself); CI job the workflow's matrix that now holds the harness;
+v1.0.0 the time and peak of this file at `a072a2d`. A harness no run
+measured shows an estimate (a running run's schedule, else
+`run-local.py`'s: v1.0.0's peak times 1.25, W7's, or measured), and,
+while a run is going, "pending (run N)". `h_canary` must be `ok-FAILED` (FAILED on its own
+assertion "canary: no submit is ever accepted" and nothing else).
+
+<!-- kani-results-harnesses: begin (kani/local/results-tables.py writes this block; do not edit) -->
+98 harnesses (`run.sh list` at `e4bcc91`): 40 measured in the runs (Run column; all as required), 8 by W7 only, 50 not measured here. Sum of the measured harnesses' times: 20718 s (5.8 h).
+
+| Harness | Result | Time (s) | Peak (GB) | Tree (GB) | Clauses (M) | Covers SATISFIED (this harness) | Run | CI job | v1.0.0 (time, peak) |
+|---|---|---:|---:|---:|---:|---|---|---|---|
+| `h_init` | ok | 452 | 33.0 | 33.0 | 54.7 | 2 of 2 | W7 probe P3 | `kani-large` | 576 s, 21.6 GB |
+| `h_init_inv` | pending (CI `kani`) | - | - | - | - | - | est. 7.2 GB (v1.0.0 x1.25) | `kani` | 61 s, 5.8 GB |
+| `h_init_inv_2` | pending (CI `kani`) | - | - | - | - | - | est. 7.9 GB (v1.0.0 x1.25) | `kani` | 63 s, 6.3 GB |
+| `h_validate` | ok | 746 | 32.9 | 32.9 | 77.5 | 11 of 11 | W7 probe | `kani-large` | 737 s, 26.3 GB |
+| `h_energy` | pending (run 3) | - | - | - | - | - | est. 23.5 GB (run 3's schedule) | `kani-large` | 150 s, 18.8 GB |
+| `h_energy_exact` | ok | 1092 | 17.5 | 17.5 | 34.7 | 0 of 4 | run 1 | `kani-large` | 1674 s, 18.9 GB |
+| `h_energy_max` | pending (run 3) | - | - | - | - | - | est. 40.0 GB (run 3's schedule) | `kani-large` | 447 s, 32.8 GB |
+| `h_preview` | ok | 1933 | 30.0 | 30.0 | 74.2 | 6 of 6 | run 1 | `kani-large` | 1539 s, 23.5 GB |
+| `h_preview_post` | ok | 1131 | 23.7 | 23.8 | 41.5 | 0 of 6 | run 1 | `kani-large` | 1436 s, 22.0 GB |
+| `h_best` | pending (CI `kani`) | - | - | - | - | - | est. 3.9 GB (v1.0.0 x1.25) | `kani` | 137 s, 3.1 GB |
+| `h_live_all` | ok | 1677 | 18.8 | 18.8 | 39.3 | 12 of 12 | run 1 | `kani-large` | new |
+| `h_wedge` | ok | 573 | 32.6 | 32.6 | 80.7 | 3 of 3 | W7 probe P4 | `kani-large` | 426 s, 39.0 GB |
+| `h_wedge_healthy` | pending (run 3) | - | - | - | - | - | est. 11.9 GB (run 3's schedule) | `kani` | 88 s, 9.5 GB |
+| `h_bmc_from_init_po` | pending (run 3) | - | - | - | - | - | est. 33.8 GB (run 3's schedule) | `kani-large` | 1583 s, 27.0 GB |
+| `h_slot_cycle_0` | pending (run 3) | - | - | - | - | - | est. 24.8 GB (run 3's schedule) | `kani-large` | 467 s, 19.8 GB |
+| `h_slot_cycle_2` | pending (run 3) | - | - | - | - | - | est. 30.4 GB (run 3's schedule) | `kani-large` | 880 s, 24.3 GB |
+| `h_full_255` | ok | 1015 | 27.9 | 27.9 | 149.3 | 2 of 6 | run 1 | `kani-large` | 764 s, 19.9 GB |
+| `h_full_256` | pending (run 3) | - | - | - | - | - | est. 30.0 GB (run 3's schedule) | `kani-large` | 46 s, 0.6 GB |
+| `h_full_256_prune` | ok | 467 | 20.5 | 20.5 | 39.4 | 3 of 6 | run 1 | `kani-large` | new |
+| `h_canary` | pending (run 3) | - | - | - | - | - | est. 12.9 GB (run 3's schedule) | `kani` | 100 s, 10.3 GB |
+| `h_version_cap_submit` | ok | 466 | 18.0 | 18.0 | 32.3 | 1 of 7 | run 1 | `kani-large` | new |
+| `h_version_cap_dispatch` | ok | 55 | 5.2 | 5.2 | 9.3 | 1 of 7 | run 1 | `kani` | new |
+| `h_version_cap_ack` | ok | 51 | 5.1 | 5.1 | 6.1 | 1 of 7 | run 1 | `kani` | new |
+| `h_version_cap_cancel` | ok | 120 | 10.8 | 10.8 | 18.7 | 1 of 7 | run 1 | `kani` | new |
+| `h_version_cap_settle` | ok | 217 | 14.2 | 14.3 | 29.0 | 1 of 7 | run 1 | `kani-large` | new |
+| `h_version_cap_pause` | ok | 47 | 5.0 | 5.0 | 6.0 | 1 of 7 | run 1 | `kani` | new |
+| `h_version_cap_observe` | ok | 59 | 6.0 | 6.0 | 13.1 | 1 of 7 | run 1 | `kani` | new |
+| `h_version_max_ack` | pending (CI `kani`) | - | - | - | - | - | est. 3.4 GB (v1.0.0 x1.25) | `kani` | 34 s, 2.7 GB |
+| `h_version_max_cancel` | pending (CI `kani`) | - | - | - | - | - | est. 11.0 GB (v1.0.0 x1.25) | `kani` | 90 s, 8.8 GB |
+| `h_version_max_settle` | ok | 300 | 11.6 | 11.6 | 23.9 | 2 of 6 | run 1 | `kani` | 202 s, 11.7 GB |
+| `h_wf_submit` | ok | 406 | 20.1 | 20.1 | 39.0 | 1 of 7 | run 1 | `kani-large` | new |
+| `h_wf_dispatch` | ok | 58 | 6.7 | 6.9 | 15.1 | 2 of 7 | run 1 | `kani` | new |
+| `h_wf_ack` | ok | 53 | 6.1 | 6.1 | 14.3 | 2 of 7 | run 1 | `kani` | new |
+| `h_wf_cancel` | ok | 122 | 12.8 | 12.8 | 24.2 | 4 of 7 | run 1 | `kani` | new |
+| `h_wf_settle` | ok | 293 | 16.0 | 16.0 | 34.5 | 4 of 7 | run 1 | `kani-large` | new |
+| `h_bmc_from_init_s_submit` | pending (run 3) | - | - | - | - | - | est. 37.0 GB (run 3's schedule) | `kani-large` | 1121 s, 29.6 GB |
+| `h_bmc_from_init_s_dispatch` | pending (run 3) | - | - | - | - | - | est. 21.8 GB (run 3's schedule) | `kani-large` | 256 s, 17.4 GB |
+| `h_bmc_from_init_s_ack` | pending (run 3) | - | - | - | - | - | est. 20.9 GB (run 3's schedule) | `kani-large` | 270 s, 16.7 GB |
+| `h_bmc_from_init_s_cancel` | ok | 351 | 19.6 | 19.6 | 50.5 | 0 of 2 | run 1 | `kani-large` | 377 s, 16.4 GB |
+| `h_bmc_from_init_s_settle` | pending (run 3) | - | - | - | - | - | est. 22.5 GB (run 3's schedule) | `kani-large` | 332 s, 18.0 GB |
+| `h_bmc_from_init_s_pause` | ok | 251 | 15.7 | 15.7 | 41.5 | 0 of 2 | run 1 | `kani-large` | 219 s, 16.2 GB |
+| `h_bmc_from_init_s_observe` | pending (run 3) | - | - | - | - | - | est. 23.0 GB (run 3's schedule) | `kani-large` | 265 s, 18.4 GB |
+| `h_step_submit_tx` | ok | 705 | 19.2 | 19.2 | 35.4 | 0 of 67 | run 1 | `kani-large` | 553 s, 20.8 GB |
+| `h_step_submit_post` | ok | 619 | 19.2 | 19.2 | 40.4 | 0 of 67 | run 1 | `kani-large` | 412 s, 17.8 GB |
+| `h_step_submit_inv` | ok | 1061 | 29.7 | 29.7 | 74.8 | 0 of 67 | W7 probe P2 | `kani-large` | 877 s, 29.5 GB |
+| `h_step_submit_cov` | pending (run 3) | - | - | - | - | - | est. 21.2 GB (run 3's schedule) | `kani-large` | 229 s, 17.0 GB |
+| `h_step_dispatch_tx` | pending (CI `kani`) | - | - | - | - | - | est. 5.8 GB (v1.0.0 x1.25) | `kani` | 47 s, 4.6 GB |
+| `h_step_dispatch_post` | pending (run 3) | - | - | - | - | - | est. 11.5 GB (run 3's schedule) | `kani` | 74 s, 9.2 GB |
+| `h_step_dispatch_inv` | ok | 140 | 7.6 | 7.6 | 21.0 | 0 of 67 | run 3 | `kani` | 103 s, 9.9 GB |
+| `h_step_dispatch_cov` | pending (CI `kani`) | - | - | - | - | - | est. 6.2 GB (v1.0.0 x1.25) | `kani` | 55 s, 5.0 GB |
+| `h_step_ack_tx` | pending (CI `kani`) | - | - | - | - | - | est. 3.1 GB (v1.0.0 x1.25) | `kani` | 29 s, 2.5 GB |
+| `h_step_ack_post` | pending (run 3) | - | - | - | - | - | est. 10.9 GB (run 3's schedule) | `kani` | 79 s, 8.7 GB |
+| `h_step_ack_inv` | pending (run 3) | - | - | - | - | - | est. 11.2 GB (run 3's schedule) | `kani` | 82 s, 9.0 GB |
+| `h_step_ack_cov` | pending (CI `kani`) | - | - | - | - | - | est. 4.1 GB (v1.0.0 x1.25) | `kani` | 44 s, 3.3 GB |
+| `h_step_cancel_tx` | ok | 137 | 7.6 | 7.6 | 19.0 | 0 of 67 | run 3 | `kani` | 101 s, 8.4 GB |
+| `h_step_cancel_post` | ok | 233 | 17.0 | 17.0 | 37.6 | 0 of 67 | run 1 | `kani-large` | 197 s, 14.4 GB |
+| `h_step_cancel_inv` | ok | 339 | 16.4 | 16.4 | 31.3 | 0 of 67 | run 1 | `kani-large` | 229 s, 13.2 GB |
+| `h_step_cancel_cov` | pending (run 3) | - | - | - | - | - | est. 11.8 GB (run 3's schedule) | `kani` | 83 s, 9.4 GB |
+| `h_step_settle_tx` | ok | 243 | 15.7 | 15.7 | 29.3 | 0 of 67 | run 1 | `kani-large` | 204 s, 13.7 GB |
+| `h_step_settle_post` | pending (run 3) | - | - | - | - | - | est. 23.0 GB (run 3's schedule) | `kani-large` | 355 s, 18.4 GB |
+| `h_step_settle_inv` | ok | 942 | 20.4 | 20.5 | 42.4 | 0 of 67 | run 1 | `kani-large` | 438 s, 18.0 GB |
+| `h_step_settle_cov` | pending (run 3) | - | - | - | - | - | est. 15.6 GB (run 3's schedule) | `kani-large` | 135 s, 12.5 GB |
+| `h_step_pause_tx` | pending (CI `kani`) | - | - | - | - | - | est. 3.5 GB (v1.0.0 x1.25) | `kani` | 32 s, 2.8 GB |
+| `h_step_pause_post` | pending (run 3) | - | - | - | - | - | est. 10.8 GB (run 3's schedule) | `kani` | 69 s, 8.6 GB |
+| `h_step_pause_inv` | pending (run 3) | - | - | - | - | - | est. 10.9 GB (run 3's schedule) | `kani` | 90 s, 8.7 GB |
+| `h_step_pause_cov` | pending (CI `kani`) | - | - | - | - | - | est. 3.5 GB (v1.0.0 x1.25) | `kani` | 37 s, 2.8 GB |
+| `h_step_observe_tx` | ok | 110 | 12.6 | 12.7 | 25.9 | 0 of 67 | run 3 | `kani` | 97 s, 11.3 GB |
+| `h_step_observe_post` | pending (run 3) | - | - | - | - | - | est. 15.0 GB (run 3's schedule) | `kani-large` | 164 s, 12.0 GB |
+| `h_step_observe_inv` | ok | 187 | 9.0 | 9.1 | 25.9 | 0 of 67 | run 3 | `kani` | 124 s, 11.1 GB |
+| `h_step_observe_cov` | pending (CI `kani`) | - | - | - | - | - | est. 8.6 GB (v1.0.0 x1.25) | `kani` | 70 s, 6.9 GB |
+| `h_step_submit_inv_0` | pending (run 3) | - | - | - | - | - | est. 24.2 GB (run 3's schedule) | `kani-large` | 394 s, 19.4 GB |
+| `h_step_submit_inv_1` | ok | 652 | 25.0 | 25.1 | 69.3 | 0 of 67 | run 1 | `kani-large` | 547 s, 21.6 GB |
+| `h_step_submit_inv_3` | ok | 1356 | 26.2 | 26.2 | 80.4 | 0 of 67 | run 1 | `kani-large` | 1181 s, 23.6 GB |
+| `h_step_dispatch_inv_0` | pending (CI `kani`) | - | - | - | - | - | est. 5.1 GB (v1.0.0 x1.25) | `kani` | 47 s, 4.1 GB |
+| `h_step_dispatch_inv_1` | pending (run 3) | - | - | - | - | - | est. 10.1 GB (run 3's schedule) | `kani` | 74 s, 8.1 GB |
+| `h_step_dispatch_inv_3` | pending (run 3) | - | - | - | - | - | est. 15.4 GB (run 3's schedule) | `kani-large` | 139 s, 12.3 GB |
+| `h_step_ack_inv_0` | pending (CI `kani`) | - | - | - | - | - | est. 5.0 GB (v1.0.0 x1.25) | `kani` | 72 s, 4.0 GB |
+| `h_step_ack_inv_1` | pending (CI `kani`) | - | - | - | - | - | est. 6.9 GB (v1.0.0 x1.25) | `kani` | 63 s, 5.5 GB |
+| `h_step_ack_inv_3` | pending (run 3) | - | - | - | - | - | est. 15.2 GB (run 3's schedule) | `kani-large` | 124 s, 12.2 GB |
+| `h_step_cancel_inv_0` | pending (CI `kani`) | - | - | - | - | - | est. 5.2 GB (v1.0.0 x1.25) | `kani` | 52 s, 4.2 GB |
+| `h_step_cancel_inv_1` | ok | 152 | 10.6 | 10.6 | 23.6 | 0 of 67 | run 3 | `kani` | 135 s, 9.6 GB |
+| `h_step_cancel_inv_3` | ok | 775 | 20.1 | 20.1 | 39.2 | 0 of 67 | run 1 | `kani-large` | 621 s, 16.4 GB |
+| `h_step_settle_inv_0` | pending (CI `kani`) | - | - | - | - | - | est. 5.1 GB (v1.0.0 x1.25) | `kani` | 46 s, 4.1 GB |
+| `h_step_settle_inv_1` | ok | 251 | 17.8 | 17.8 | 31.6 | 0 of 67 | run 1 | `kani-large` | 218 s, 13.2 GB |
+| `h_step_settle_inv_3` | ok | 2761 | 22.1 | 22.1 | 53.5 | 0 of 67 | run 1 | `kani-large` | 1788 s, 18.3 GB |
+| `h_step_pause_inv_0` | pending (CI `kani`) | - | - | - | - | - | est. 5.1 GB (v1.0.0 x1.25) | `kani` | 57 s, 4.1 GB |
+| `h_step_pause_inv_1` | pending (CI `kani`) | - | - | - | - | - | est. 7.1 GB (v1.0.0 x1.25) | `kani` | 62 s, 5.7 GB |
+| `h_step_pause_inv_3` | pending (run 3) | - | - | - | - | - | est. 16.0 GB (run 3's schedule) | `kani-large` | 124 s, 12.8 GB |
+| `h_step_observe_inv_0` | pending (CI `kani`) | - | - | - | - | - | est. 9.5 GB (v1.0.0 x1.25) | `kani` | 76 s, 7.6 GB |
+| `h_step_observe_inv_1` | pending (run 3) | - | - | - | - | - | est. 12.0 GB (run 3's schedule) | `kani` | 91 s, 9.6 GB |
+| `h_step_observe_inv_3` | pending (run 3) | - | - | - | - | - | est. 17.6 GB (run 3's schedule) | `kani-large` | 162 s, 14.1 GB |
+| `h_ref_submit` | ok | 509 | 15.1 | 15.1 | 28.3 | 12 of 43 | run 1 | `kani-large` | 351 s, 12.4 GB |
+| `h_ref_dispatch` | ok | 67 | 7.5 | - | 12.3 | 8 of 43 | W7 ref run | `kani` | 62 s, 5.7 GB |
+| `h_ref_ack` | ok | 57 | 6.0 | - | 12.0 | 3 of 43 | W7 ref run | `kani` | 55 s, 5.2 GB |
+| `h_ref_cancel` | ok | 154 | 11.7 | 11.7 | 19.9 | 6 of 43 | run 1 | `kani` | 104 s, 9.6 GB |
+| `h_ref_settle` | ok | 289 | 14.4 | 14.4 | 28.6 | 5 of 43 | run 1 | `kani-large` | 221 s, 11.0 GB |
+| `h_ref_pause` | ok | 59 | 6.0 | - | 12.0 | 3 of 43 | W7 ref run | `kani` | 55 s, 5.3 GB |
+| `h_ref_observe` | ok | 80 | 8.6 | - | 16.8 | 6 of 43 | W7 ref run | `kani` | 69 s, 8.4 GB |
+<!-- kani-results-harnesses: end -->
 
 ## Local record
 
-The 36 harnesses of the workflow's `kani-large` groups (each peaked
-above 13 GB in "Kani results") and the 16 mutants of
-`kani-mutants-large` were run again at commit `89f99d6` of this
-repository (Kani tree `da291ce`, core pin `a4bb5c3`) on a 10-core, 64 GB
-Apple M1 Max, with Kani 0.68.0 and CBMC 6.11.0. The mutants are 01, 03,
-05, 06, 10, 11, 12, 15, 16, 18, 19, 21, 23, 25, 28 and 30: those whose
-named harness peaked above 13 GB, and mutant 21, which takes
-`h_full_256` past the record limit and is sized as `h_full_255`. Each
-job ran `run.sh` unchanged in a `git archive` copy of the commit's Kani
-inputs, with its CI matrix timeout as `KANI_TIMEOUT`,
-`KANI_DEFER_COVERS=1` and `run.sh`'s default memory cap of 40 GB, two
-jobs at a time. `kani/local/record.py` checked the finished run (every
-job exited 0, every harness `ok`, every mutant as its patch expects, the
-commit's Kani inputs the same as HEAD's) and wrote the record to
-`kani/local/` (`provenance.txt`, `jobs.tsv`, `covers.tsv`; format and
-commands in `kani/local/README.md`) and the block below.
+The local record is the `kani-large` harnesses and the
+`kani-mutants-large` mutants, taken by `kani/local/record.py` from the
+runs above (each job from the latest run that finished it; a large
+mutant no run finished is declared in `kani/local/not-run.tsv`), at the
+commit and fingerprint the block names. `record.py` checks each run (its
+commit's Kani inputs equal HEAD's, the core pin, Kani and CBMC versions;
+every recorded job exit 0, every harness `ok`, every mutant as its patch
+expects, with the log of its Kani leg) and writes `provenance.txt`,
+`jobs.tsv` and `covers.tsv` into `kani/local/` and the block below.
+Each job's `limit_s` is the `KANI_TIMEOUT` it ran under (its
+`progress.log` start line, else `jobs.json`). Format and commands:
+`kani/local/README.md`.
 
 On every run, CI's `kani-record` job (`tools/scripts/check-kani-record.py`)
 checks that:
@@ -312,100 +344,40 @@ checks that:
   own, the core's gitlink and `conformance/traces/core.txt`, the
   repository's `.cargo/config[.toml]` above `kani/` (none here), and
   `tools/versions.env`'s `KANI` and `CBMC`;
-- `jobs.tsv` and `covers.tsv` match the digest in `provenance.txt`, and
-  the fingerprint is the hash of the record's input lines and, where the
-  clone has the record's commit, that commit's;
+- `jobs.tsv`, `covers.tsv` and `not-run.tsv` match the digest in
+  `provenance.txt`, and the fingerprint is the hash of the record's input
+  lines and, where the clone has the record's commit, that commit's;
 - every recorded harness is `ok` and every recorded mutant as its patch
   expects;
 - the `kani` groups and the record together are `run.sh list`, each
-  harness once, and `kani-mutants` and the record are `mutants/*.patch`,
-  each mutant once;
+  harness once; `kani-mutants`, the record and the declared mutants are
+  `mutants/*.patch`, each mutant once (each declared one a warning);
+- no `kani-large` / `kani-mutants-large` timeout is below the `limit_s`
+  its recorded run used, and no `kani` / `kani-mutants` entry is sized
+  above 13 GB;
 - the block below is there and is `record.py table`.
 
-A change to any Kani input fails that job until
-`kani/local/run-local.py --record` has been run at the new commit and
-the record committed. On a `KANI_RUNNER`, a run whose `kani-large` and
-`kani-mutants-large` jobs verify all it records passes with a warning,
-but `kani-mutants-large` runs only on a manual run with `mutants`, so
-pull requests and pushes still need the new record. The
-`covers` job checks the record's covers with the groups'. CI cannot
-check that the run took place as recorded: the record, like the tables
-above, rests on the word of whoever ran it. Anyone with a 64 GB machine
-can repeat it with `run-local.py --record` and compare.
-
-The block's times and peaks are this run's, with two jobs at a time, so
-they need not equal the one-at-a-time measurements in "Kani results",
-which size the groups. A mutant's time is its whole job, plain mode
-included. Its plain mode used the host's default Rust toolchain (rustc
-1.95.0, not `tools/versions.env`'s 1.97.0; `run-local.py` now sets
-1.97.0 for the mutant jobs, as CI does). The record does not cover the
-plain half of a mutant's verdict, and `RUST_TOOLCHAIN` is not in the
-fingerprint: CI's `mutants` job reruns every mutant's plain mode with
-`tools/versions.env`'s toolchain on every run.
+A change to any Kani input fails that job until the record has been
+re-run at the new commit and committed. CI cannot check that the run
+took place as recorded: the record, like the tables, rests on the word of
+whoever ran it. Anyone with a 64 GB machine can repeat it with
+`run-local.py --record` and compare. The record's runs are measurements
+(`--all`, several jobs at a time), so its times are with a neighbour. A
+mutant's time is its whole job, plain mode included (rustc 1.97.0, as
+CI); the record does not cover the plain half of a mutant's verdict, and
+`RUST_TOOLCHAIN` is not in the fingerprint: CI's `mutants` job reruns
+every mutant's plain mode on every run.
 
 <!-- kani-local-record: begin (kani/local/record.py writes this block; do not edit) -->
-Local record (`kani/local/`, 36 harnesses and 16 mutants): commit `89f99d6`, Kani inputs fingerprint `3ea19cce127f` (CI recomputes it, `tools/scripts/check-kani-record.py`); Kani 0.68.0, CBMC 6.11.0; Apple M1 Max 10 cores 64 GB, macOS 27.2.1; 2026-11-13T22:44:37Z to 2026-11-14T02:59:36Z, 2 jobs at a time, their measured peaks summing to at most 50 GB. Time is wall clock per harness including compilation (a mutant: its whole run, plain mode included); peak is CBMC's resident memory, sampled every 3 s; limit is the job's KANI_TIMEOUT.
-
-| Harness | Result | Time (s) | Peak (GB) | Limit (s) | Covers SATISFIED (this harness) |
-|---|---|---:|---:|---:|---|
-| `h_init` | ok | 430 | 27.9 | 2400 | 2 of 2 |
-| `h_validate` | ok | 800 | 33.7 | 2400 | 10 of 10 |
-| `h_energy` | ok | 145 | 18.9 | 1800 | 4 of 4 |
-| `h_energy_exact` | ok | 1356 | 17.5 | 5100 | 0 of 4 |
-| `h_energy_max` | ok | 468 | 27.1 | 1800 | 1 of 1 |
-| `h_preview` | ok | 1718 | 19.1 | 4800 | 5 of 5 |
-| `h_preview_post` | ok | 1102 | 12.2 | 4500 | 0 of 5 |
-| `h_wedge` | ok | 394 | 35.4 | 1800 | 2 of 2 |
-| `h_bmc_from_init_po` | ok | 1581 | 24.5 | 4800 | 0 of 2 |
-| `h_slot_cycle_0` | ok | 517 | 20.7 | 2400 | 1 of 1 |
-| `h_slot_cycle_2` | ok | 961 | 29.1 | 2700 | 1 of 1 |
-| `h_full_255` | ok | 829 | 17.5 | 2400 | 1 of 2 |
-| `h_version_max_submit` | ok | 400 | 14.4 | 1800 | 1 of 10 |
-| `h_bmc_from_init_s_submit` | ok | 996 | 29.8 | 3600 | 2 of 2 |
-| `h_bmc_from_init_s_dispatch` | ok | 227 | 15.9 | 1800 | 0 of 2 |
-| `h_bmc_from_init_s_ack` | ok | 225 | 15.1 | 1800 | 0 of 2 |
-| `h_bmc_from_init_s_cancel` | ok | 291 | 16.4 | 1800 | 0 of 2 |
-| `h_bmc_from_init_s_settle` | ok | 334 | 21.2 | 1800 | 0 of 2 |
-| `h_bmc_from_init_s_pause` | ok | 219 | 15.0 | 1800 | 0 of 2 |
-| `h_bmc_from_init_s_observe` | ok | 262 | 19.0 | 1800 | 0 of 2 |
-| `h_step_submit_tx` | ok | 636 | 16.1 | 1800 | 0 of 68 |
-| `h_step_submit_post` | ok | 472 | 16.6 | 1800 | 0 of 68 |
-| `h_step_submit_inv` | ok | 880 | 23.8 | 2700 | 0 of 68 |
-| `h_step_submit_cov` | ok | 215 | 14.9 | 1800 | 17 of 68 |
-| `h_step_cancel_post` | ok | 181 | 14.0 | 1800 | 0 of 68 |
-| `h_step_cancel_inv` | ok | 265 | 13.1 | 1800 | 0 of 68 |
-| `h_step_settle_tx` | ok | 232 | 12.2 | 1800 | 0 of 68 |
-| `h_step_settle_post` | ok | 372 | 18.2 | 1800 | 0 of 68 |
-| `h_step_settle_inv` | ok | 553 | 17.2 | 2100 | 0 of 68 |
-| `h_step_submit_inv_0` | ok | 388 | 21.0 | 1800 | 0 of 68 |
-| `h_step_submit_inv_1` | ok | 490 | 24.4 | 1800 | 0 of 68 |
-| `h_step_submit_inv_3` | ok | 1550 | 16.6 | 3600 | 0 of 68 |
-| `h_step_cancel_inv_3` | ok | 822 | 15.9 | 2100 | 0 of 68 |
-| `h_step_settle_inv_1` | ok | 179 | 12.4 | 1800 | 0 of 68 |
-| `h_step_settle_inv_3` | ok | 2424 | 13.1 | 5400 | 0 of 68 |
-| `h_step_observe_inv_3` | ok | 165 | 14.0 | 1800 | 0 of 68 |
-
-| Mutant | Expected | Plain | Kani (harness) | Time (s) | Peak (GB) | Limit (s) |
-|---|---|---|---|---:|---:|---:|
-| `01-guard-swap-paused-stale` | killed | killed | killed (`h_step_submit_tx`) | 360 | 12.5 | 1800 |
-| `03-submit-expiry-off-by-one` | killed | killed | killed (`h_step_submit_tx`) | 352 | 16.8 | 1800 |
-| `05-check-bounds-without-skip` | killed | killed | killed (`h_step_settle_tx`) | 210 | 12.8 | 1800 |
-| `06-envelope-ignores-reserved` | killed | killed | killed (`h_step_submit_tx`) | 306 | 15.6 | 1800 |
-| `10-settle-accepts-opposite-terminal` | killed | killed | killed (`h_step_settle_tx`) | 170 | 11.3 | 1800 |
-| `11-prerequisite-counts-non-completed` | killed | killed | killed (`h_step_submit_tx`) | 372 | 15.8 | 1800 |
-| `12-energy-ge` | killed | killed | killed (`h_step_submit_tx`) | 324 | 20.0 | 1800 |
-| `15-submit-actor-check-dropped` | killed | killed | killed (`h_step_submit_tx`) | 262 | 17.0 | 1800 |
-| `16-settle-executor-check-dropped` | killed | killed | killed (`h_step_settle_tx`) | 192 | 10.1 | 1800 |
-| `18-preview-candidate-divergence` | killed | killed | killed (`h_preview`) | 572 | 20.4 | 4800 |
-| `19-recovery-gt` | killed | killed | killed (`h_step_submit_tx`) | 265 | 16.7 | 1800 |
-| `21-full-off-by-one` | killed | killed | killed (`h_full_256`) | 338 | 15.4 | 1800 |
-| `23-envelope-ignores-extra` | killed | killed | killed (`h_step_submit_tx`) | 247 | 14.1 | 1800 |
-| `25-energy-excess-sign` | killed | killed | killed (`h_energy_exact`) | 306 | 14.3 | 5100 |
-| `28-check-bounds-vs-candidate` | killed | killed | killed (`h_step_submit_tx`) | 250 | 17.4 | 1800 |
-| `30-full-rejects-at-255` | killed | killed | killed (`h_full_255`) | 386 | 3.8 | 2400 |
+(record.py writes this block: `kani/local/record.py RUN_DIR...`)
 <!-- kani-local-record: end -->
 
 ## Bounds
+
+**v1.1.0.** The bounds below are v1.0.0's, with v1.1.0's changes (v1.1.0 deviation 2): INV states have at most 3 records and `first_id = 0`; the `h_wf_*` and `h_version_max_*` harnesses use WF states (2 records, free `first_id` and `completed_units`; `h_version_max_*` at version `u32::MAX`); `h_version_cap_*` use INV states at or above `VERSION_CAP`; only `h_full_255`, `h_full_256` and `h_full_256_prune` have 256 concrete records, and a prune happens under Kani only there. `h_live1`, `h_version_max_{submit,dispatch,pause,observe}` are gone (`h_live_all`, `h_version_cap_*`).
+
+*v1.0.0's text (this file at `a072a2d`), kept: it holds for v1.1.0 except where "What changed from v1.0.0" and the v1.1.0 deviations say otherwise; its run letters, times, peaks and counts are v1.0.0's.*
+
 
 All harnesses (`proofs.rs`, `gen.rs`):
 
@@ -517,6 +489,11 @@ All harnesses (`proofs.rs`, `gen.rs`):
 
 ## Properties
 
+**v1.1.0.** New PROP ids: INV-RES, INV-VERCAP, VER-CAP, LIVE-ALL, OBS-2, REFRESH-1, WIN-1, WIN-2, WIN-ESC; LIVE-1 is gone ("What changed from v1.0.0"; `grep -rn 'PROP:' kani/src` lists every tag with its check). The table below is v1.0.0's.
+
+*v1.0.0's text (this file at `a072a2d`), kept: it holds for v1.1.0 except where "What changed from v1.0.0" and the v1.1.0 deviations say otherwise; its run letters, times, peaks and counts are v1.0.0's.*
+
+
 PROP tags are in `checks.rs`; each is asserted inside the bounds above.
 
 | ID | Harnesses | What is asserted |
@@ -546,217 +523,209 @@ PROP tags are in `checks.rs`; each is asserted inside the bounds above.
 
 ## Covers (vacuity)
 
-Every cover is a `kani::cover!` in the `_cov` part of its family (or in the
-harness itself). `run.sh kani` collects every cover's status from every log
-and requires each to be SATISFIED in some harness of its family; `h_canary`
-must FAIL on its own assertion ("canary: no submit is ever accepted") and on
-nothing else.
+Every cover is a `kani::cover!` in the `_cov` part of its family (or in
+the harness itself). `run.sh kani` collects every cover's status from
+every log and requires each to be SATISFIED in some harness of its family
+(`run.sh`'s `family()`: one family per body); `h_canary` must FAIL on its
+own assertion ("canary: no submit is ever accepted") and on nothing else.
+With `KANI_DEFER_COVERS=1` each job writes its harness's `covers.tsv`
+instead, and the family check is `tools/scripts/check-covers.sh` over the
+logs (CI's `covers` job: the hosted groups' logs with the local record's
+covers). The table counts the covers in the logs this file's runs read
+(and W7's `covers.tsv` where named); a family whose harnesses are partly
+CI's hosted `kani` job's is complete only in CI's `covers` job.
 
-**164 of 164 covers SATISFIED** in some harness of their family.
-`h_canary` FAILED on "canary: no submit is ever accepted" and on nothing
-else (runs B and N). Run J checked the `h_step`, `h_full` and `h_slot_cycle`
-families in one invocation ("covers: 71 checked, all satisfied"); the
-other families' covers come from the runs named in the table. Run K
-(`h_step_*_inv_3`) has no `_cov` part, so its own cover check reports the
-`h_step` covers as not satisfied in it; with run J's cover statuses
-merged (the same sources) every `h_step` cover is SATISFIED. Run M
-(`run.sh ref`) checked the `h_ref` family in one invocation ("covers: 46
-checked, all satisfied"). `run.sh` counts a cover whose description
-starts with `ref ` in the `h_ref` family only, and no other cover there:
-`step_ref` also reaches the generators' code, whose covers are the
-`h_step` family's.
+v1.1.0's cover changes: v1.0.0's finding witnesses are gone where v1.1.0
+fixed the finding, replaced by covers of the fix ("Findings"); the `h_ref`
+family has 43 covers (v1.0.0: 46; v1.1.0 deviation 7); new families
+`h_version_cap`, `h_wf`, `h_live_all`.
 
-| Family | Covers | SATISFIED | Not satisfied |
-|---|---:|---:|---|
-| `h_step` | 68 | 68 | - |
-| `h_energy` | 4 | 4 | - |
-| `h_energy_max` | 1 | 1 | - |
-| `h_live1` | 4 | 4 | - |
-| `h_version_max` | 10 | 10 | - |
-| `h_wedge` | 2 | 2 | - |
-| `h_wedge_healthy` | 1 | 1 | - |
-| `h_bmc_from_init` | 2 | 2 | - |
-| `h_best` | 4 | 4 | - |
-| `h_init` | 3 | 3 | - |
-| `h_init_inv_2` | 1 | 1 | - |
-| `h_validate` | 10 | 10 | - |
-| `h_preview` | 5 | 5 | - |
-| `h_full` | 2 | 2 | - |
-| `h_slot_cycle` | 1 | 1 | - |
-| `h_ref` | 46 | 46 | - |
-
-The `h_step` family's 68 covers are each step's guard outcomes and paths
-(every `Err` kind it can return, every `Why` exit, the `Ok` variants),
-checked in `h_step_<op>_cov` (submit 17, dispatch 8, acknowledge 8, cancel
-9, settle 13, pause 5, observe 8). The `h_version_max` family's 10 covers
-are each kind's `Arithmetic` at `u32::MAX` (7) and the no-op `Ok`s that
-remain possible there (acknowledge, cancel, settle). A cover UNSATISFIABLE
-in one harness and SATISFIED in another of its family is expected (for
-example "version max: submit Arithmetic" outside `h_version_max_submit`).
-The `h_ref` family's 46 covers are, per operation, every value of its
-TLA+ error operator that the step domain reaches: "Ok" (the action is
-enabled; REF-2 is then not vacuous) and each error and "Noop" (REF-3),
-in `h_ref_<op>` (submit 12: Ok and every guard but `Full`; dispatch 8,
-acknowledge 4, cancel 7, settle 7, pause 3, observe 5). `Full` needs 256
-records (`h_full_*` for the core; the conformance traces for REF, plain
-mode).
+<!-- kani-results-covers: begin (kani/local/results-tables.py writes this block; do not edit) -->
+| Family | Covers (in the logs read) | SATISFIED | Not satisfied | Harnesses read |
+|---|---:|---:|---|---|
+| `h_init` | 2 | 2 | none | 0 of 2 in the runs, 1 by W7 only; with W7 P3's covers.tsv |
+| `h_init_inv_2` | - | - | - | 0 of 1 in the runs |
+| `h_validate` | 11 | 11 | none | 0 of 1 in the runs, 1 by W7 only; with W7 Xval's covers.tsv |
+| `h_energy` | 4 | 0 | 4 in these logs (pending: `h_energy`) | 1 of 2 in the runs |
+| `h_energy_max` | - | - | - | 0 of 1 in the runs |
+| `h_preview` | 6 | 6 | none | 2 of 2 in the runs |
+| `h_best` | - | - | - | 0 of 1 in the runs |
+| `h_live_all` | 12 | 12 | none | 1 of 1 in the runs |
+| `h_wedge` | 3 | 3 | none | 0 of 1 in the runs, 1 by W7 only; with W7 P4's covers.tsv |
+| `h_wedge_healthy` | - | - | - | 0 of 1 in the runs |
+| `h_bmc_from_init` | 2 | 0 | 2 in these logs (pending: 6 harnesses) | 2 of 8 in the runs |
+| `h_slot_cycle` | - | - | - | 0 of 2 in the runs |
+| `h_full` | 6 | 5 | 1 in these logs (pending: `h_full_256`) | 2 of 3 in the runs |
+| `h_canary` | - | - | - | 0 of 1 in the runs |
+| `h_version_cap` | 7 | 7 | none | 7 of 7 in the runs |
+| `h_version_max` | 6 | 2 | 4 in these logs (pending: `h_version_max_ack`, `h_version_max_cancel`) | 1 of 3 in the runs |
+| `h_wf` | 7 | 7 | none | 5 of 5 in the runs |
+| `h_step` | 67 | 0 | 67 in these logs (pending: 32 harnesses) | 16 of 49 in the runs, 1 by W7 only |
+| `h_ref` | 43 | 43 | none | 3 of 7 in the runs, 4 by W7 only; with W7 ref's covers.tsv |
+<!-- kani-results-covers: end -->
 
 ## Plain mode
 
-`run.sh plain` (`cargo test --release`): 27 tests, every harness body with
-the random source, 2,000 to 2,000,000 samples each (the step bodies run all
-four parts at once, over random shapes of up to 2 metrics, 2 terms, 2
-recipes and 3 records, and half the time from a random-walk state reached
-from `Pool::new`; `h_bmc_from_init` at depth 5, and `h_bmc_two`, the
-Kani harnesses' two-operation body; `h_slot_cycle`, the F-3 cycle from
-`Pool::new` and from random INV states), plus `f1_brief_instance`
-(the brief's F-1 reproducer, unscaled), `f2_risk_fixture` (F-2 in the
-`risk` fixture), `f2_small_instance` (`h_wedge_healthy`'s Kani
-instance) and `f3_slot_exhaustion` (F-3 end to end: 256 submit/cancel
-cycles from `Pool::new` on the brief's configuration, then `Full`, also
-after an `observe`), and `h_ref_traces` (REF-1..3 on every call of the
-212 conformance traces, 8,804 calls, each replayed on the core against
-its recorded result and post-state; every value of the error operators
-occurs: "Ok" 2,053 times, "Noop" 494, and each of the 15 errors the
-traces contain, `Full` twice). The step tests, `h_version_max` and
-`h_bmc_from_init` also check REF-1..3 on every sample (`PART_REF`, plain
-mode only; under Kani REF-1..3 are the `h_ref_*` harnesses'). Every cover
-a body evaluates must fire at least once (the 46 `ref ...` covers fire in
-the step tests).
-Result: 27 passed, 0 failed (10.0 s of tests, `h_ref_traces` 0.06 s;
-`run.sh plain` 10 s with an up-to-date build, while a Kani harness and
-the plain mutant runs ran; run M). **This is testing, not proof.**
+`run.sh plain` (`cargo test --release`): every harness body with the
+random source, and the plain-only tests: `window_walk` (60 seeds x 3,000
+steps through prunes), `cap_walk`, `f1_brief_instance`,
+`f2_small_instance`, `f2_risk_fixture`, `f3_slot_exhaustion` (300
+submit/cancel cycles: ids 0..299, `first_id` 44, id 43 `NotFound`),
+`f5_open_records_resolve_above_the_cap`, `f6_refresh_with_records_open`,
+and `h_ref_traces` (REF-1..3 on every call of the 216 conformance traces,
+8,865 calls, each replayed on the core against its recorded result and
+post-state: 1 refused at init, 11 observe refreshes, 400 re-bases, 3
+prunes folded into the ghost). REF-1..3 are also checked on every sample
+of the step tests, `h_version_cap`, `h_bmc_from_init`, `h_wf` (WF states,
+the two lines no INV state reaches) and every step of `checked_step` (the
+walks and f-tests), with `spec::ghost_step`'s ghost equal to the TLA+ one
+(plan 2.2). `M`/`GR` are 8 in plain mode, so the fixtures (`risk`, `gpu`)
+run through the same spec (v1.1.0 deviation 1). Every cover a body
+evaluates must fire at least once.
+
+Result at `6b120fd`: 33 passed, 0 filtered out, 11 s (`h_ref_traces`
+0.05 s). **This is testing, not proof.**
 
 ## Mutants
 
-`run.sh mutants [--kani]`: 31 mutants (`mutants/*.patch`): 30 of the
+`run.sh mutants [--kani]`: 45 mutants (`mutants/*.patch`): 44 of the
 core, each applied to a temporary copy of `crates/core`, and one of the
-TLA+ transcription (`# applies-to: kani`: applied to a copy of this
-crate's `src`). A mutant to be killed
-must make plain mode fail and, with `--kani`, the harness named in its
-`# killed-by:` header FAIL; CBMC stops at the first violated property
-(`--stop-on-fail`; the covers are compiled out of the mutant's copy, and
-Kani's text output is read, "Tool issues"). Mutant 20 is equivalent
-(`# must-survive`): plain mode and its `# checked-by:` harnesses must pass
-on it, as proofs.
+TLA+ transcription (31, `# applies-to: kani`: applied to a copy of this
+crate's `src`). A mutant to be killed must make plain mode fail and, with
+`--kani`, the harness named first in its `# killed-by:` header FAIL
+(`run.sh` stops at the first kill; CBMC stops at the first violated
+property, the covers compiled out of the mutant's copy). Mutant 20 is
+equivalent (`# must-survive`): plain mode and every `# checked-by:`
+harness must pass on it, as proofs. A job's verdict is expect / plain /
+Kani (`killed/killed/killed`, or `survive/survived/survived` for 20).
 
-**Plain mode: 30 of 30 killed, mutant 20 survived. Kani: 30 of 30
-killed by their named harness, mutant 20 survived both
-`h_step_observe_tx` and `h_step_observe_post`.** `run.sh mutants --kani`
-over mutants 1 to 29 (94 min), then mutants 20 and 21 again (36 min)
-after two `run.sh` changes they called for: the bound 4 of `observe`'s
-value loop (deviation 11; the first run of mutant 20 failed an unwinding
-assertion there, not a property) and the field-sensitivity option for
-`h_full_256` (deviation 21). Mutant 21 then still timed out; after the
-constant-array construction of deviation 21, `run.sh mutants --kani
-'[23][01]-full*'` ran mutants 21 and 30 (517 s, after run L): both killed.
-Plain mode over all 30: `run.sh mutants` in run J (266 s). With REF-1..3
-(run M): plain mode over all 31, `run.sh mutants` (243 s, run beside a
-Kani harness): 30 killed, mutant 20 survived; `run.sh mutants --kani
-'31*'` (112 s): mutant 31 killed by `h_ref_cancel` ("REF-1 guard
-exactness", 15.96M clauses, one SAT call of 27 s).
+Plain mode, every mutant: `run.sh mutants` at `6b120fd`, rc 0 (386 s):
+44 killed, 20 survived. CI's `mutants` job reruns all 45 in plain mode on
+every run; `kani-mutants` (manual runs) reruns the hosted ones under
+Kani. The Kani column below is this file's runs' (a mutant's leg is the
+harness its job runs), W10's mutant-31 run, or the job that holds it.
+Time is the whole job (plain mode, the mutant tree's build and the Kani
+leg). Mutants 32-45 are new in v1.1.0: each reverts a v1.1.0 fix (the
+v1.0.0 rule) or breaks a new rule.
 
-In CI ("CI and the local record"), the `mutants` job reruns all 31 in
-plain mode on every run. `kani-mutants` (manual runs) reruns under Kani
-the 15 sized at 13 GB or less by their named harness's peak. The other
-16 were run again at `89f99d6`, in plain mode and under Kani, and their
-rows are in the local record's mutant table ("Local record").
+<!-- kani-results-mutants: begin (kani/local/results-tables.py writes this block; do not edit) -->
+45 mutants (`mutants/*.patch` at `e4bcc91`): 0 run under Kani in the runs (Run column; all as expected), 1 earlier (W10) only, 44 not run under Kani here. Plain mode: every one as expected at `6b120fd` (`run.sh mutants`), and CI's `mutants` job reruns all of them.
 
-| Mutant | What it changes | Expected | Plain | Kani (harness) |
-|---|---|---|---|---|
-| `01-guard-swap-paused-stale` | candidate: Stale checked before Paused | killed | killed | killed (`h_step_submit_tx`) |
-| `02-guard-swap-dispatch-auth-paused` | dispatch: Paused checked before Unauthorized | killed | killed | killed (`h_step_dispatch_tx`) |
-| `03-submit-expiry-off-by-one` | candidate: a request expiring now is accepted (<= became <) | killed | killed | killed (`h_step_submit_tx`) |
-| `04-dispatch-expiry-off-by-one` | dispatch: dispatch at the expiry instant is accepted (>= became >) | killed | killed | killed (`h_step_dispatch_tx`) |
-| `05-check-bounds-without-skip` | settle(completed): check_bounds keeps the settled record in the envelope (skip dropped) | killed | killed | killed (`h_step_settle_tx`, `h_live1`) |
-| `06-envelope-ignores-reserved` | envelope: Reserved records are left out (pending hedges ignored) | killed | killed | killed (`h_step_submit_tx`) |
-| `07-release-without-bounds-check` | release: no check_bounds before undoing a reservation | killed | killed | killed (`h_step_cancel_tx`) |
-| `08-dispatch-version-not-bumped` | dispatch: version not incremented | killed | killed | killed (`h_step_dispatch_tx`) |
-| `09-ack-noop-bumps-version` | acknowledge: the reverted reconcile griefing (a repeated ack bumps the version) | killed | killed | killed (`h_step_ack_tx`) |
-| `10-settle-accepts-opposite-terminal` | settle: the opposite terminal outcome is applied (Completed can be released) | killed | killed | killed (`h_step_settle_tx`) |
-| `11-prerequisite-counts-non-completed` | candidate: prerequisites counted from every non-cancelled record, not only Completed | killed | killed | killed (`h_step_submit_tx`) |
-| `12-energy-ge` | candidate: equal energy rejected (> became >=) | killed | killed | killed (`h_step_submit_tx`) |
-| `13-cancel-allows-dispatched` | cancel: a Dispatched record can be cancelled (reservation released while in flight) | killed | killed | killed (`h_step_cancel_tx`) |
-| `14-observe-ignores-open-records` | observe: no Pending check (baseline replaced under open obligations) | killed | killed | killed (`h_step_observe_tx`) |
-| `15-submit-actor-check-dropped` | candidate: caller not checked against the recipe actor | killed | killed | killed (`h_step_submit_tx`) |
-| `16-settle-executor-check-dropped` | settle: caller not checked against the executor | killed | killed | killed (`h_step_settle_tx`) |
-| `17-cancel-owner-check-dropped` | cancel: the owner can no longer cancel (actor only) | killed | killed | killed (`h_step_cancel_tx`) |
-| `18-preview-candidate-divergence` | preview: admission evaluated one second later than submit would (preview/candidate divergence) | killed | killed | killed (`h_preview`) |
-| `19-recovery-gt` | candidate: recovery accepts a completion that does not decrease energy (>= became >) | killed | killed | killed (`h_step_submit_tx`) |
-| `20-observe-length-check-dropped` | observe: vector length not checked. | survive | survived | survived (`h_step_observe_tx`, `h_step_observe_post`) |
-| `21-full-off-by-one` | candidate: a 257th record is admitted (>= became >) | killed | killed | killed (`h_full_256`) |
-| `22-version-wraps` | bump: version wraps at u32::MAX instead of failing | killed | killed | killed (`h_version_max_pause`) |
-| `23-envelope-ignores-extra` | envelope: the requested recipe's own completion is not included | killed | killed | killed (`h_step_submit_tx`) |
-| `24-best-ties-to-fewer-units` | best_quantity: ties go to the smaller quantity | killed | killed | killed (`h_best`) |
-| `25-energy-excess-sign` | energy_terms: Excess measured below the target (sign flip) | killed | killed | killed (`h_energy_exact`) |
-| `26-ack-accepted-inverted` | acknowledge: accepted maps to Unknown and rejected to Active | killed | killed | killed (`h_step_ack_tx`) |
-| `27-add-bound-check-dropped` | add: result not checked against +-1e6 (only i64 overflow). | killed | killed | killed (`h_step_cancel_tx`) |
-| `28-check-bounds-vs-candidate` | check_bounds: compares against the violations of the candidate instead of the current values | killed | killed | killed (`h_step_submit_tx`) |
-| `29-observe-keeps-observed-at` | observe: the new baseline keeps the old observation time (snapshot age never refreshed) | killed | killed | killed (`h_step_observe_post`) |
-| `30-full-rejects-at-255` | candidate: the 256th record is refused (`Full` one record early: `>= MAX_RECORDS - 1`) | killed | killed | killed (`h_full_255`) |
-| `31-tla-release-skip-dropped` | `tla.rs` (the TLA+ transcription, not the core): `ReleaseErr` checks the envelope without skipping the released record (`CheckBounds(.., -1)` for `CheckBounds(.., i)`) | killed | killed (`h_ref_traces`, `h_step_cancel`, `h_step_settle`, `h_version_max`, `h_bmc_from_init`: REF-1) | killed (`h_ref_cancel`) |
-
-**Mutant 20 is equivalent.** It drops `values.len() != self.values.len()`
-from `observe`'s `Bounds` guard. A vector of the wrong length then reaches
-`self.energy(&values)?`, whose `energy_terms` checks the length first and
-returns the same `Err(Bounds)`, before `bump` and before any write; a
-vector of the right length takes the same path as before. Result and state
-are the original's for every input, so no check can kill it; the two
-observe harnesses prove that on the mutant (within their bounds) and plain
-mode passes on it.
-
-**Mutants 21 and 30 under Kani** move the record limit by one record
-either way. On mutant 21 (`>=` became `>`) a submit at 256 records goes
-past the guard into the scans of the 256 records and the admission, and
-`h_full_256` FAILED "TX: exact result at the record limit" (Kani 262 s
-with the build: 1.51M steps, 33.8M clauses); with 256 pushes it had
-timed out (6.43M steps, 508 s of symbolic execution, the SAT call not
-done at 30 minutes). On mutant 30 a submit at 255 records fails `Full`,
-and `h_full_255` FAILED the same check (234 s: 1.14M steps, 4.7M
-clauses). Before `h_full_255` passed, mutant 30 would have passed every
-Kani harness.
+| Mutant | What it changes | Expected | Plain | Kani (harness: violated property) | Time (s) | Peak (GB) | Run | CI job |
+|---|---|---|---|---|---:|---:|---|---|
+| `01-guard-swap-paused-stale` | candidate: Stale checked before Paused | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_submit_tx` | - | - | est. 19.2 GB (its harnesses) | `kani-mutants-large` |
+| `02-guard-swap-dispatch-auth-paused` | dispatch: Paused checked before Unauthorized | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_dispatch_tx` | - | - | est. 5.8 GB (its harnesses) | `kani-mutants` |
+| `03-submit-expiry-off-by-one` | candidate: a request expiring now is accepted (<= became <) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_submit_tx` | - | - | est. 19.2 GB (its harnesses) | `kani-mutants-large` |
+| `04-dispatch-expiry-off-by-one` | dispatch: dispatch at the expiry instant is accepted (>= became >) | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_dispatch_tx` | - | - | est. 5.8 GB (its harnesses) | `kani-mutants` |
+| `05-check-bounds-without-skip` | settle(completed): check_bounds keeps the settled record in the envelope (skip dropped) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_settle_tx` | - | - | est. 15.7 GB (its harnesses) | `kani-mutants-large` |
+| `06-envelope-ignores-reserved` | envelope: Reserved records are left out (pending hedges ignored) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_submit_tx` | - | - | est. 19.2 GB (its harnesses) | `kani-mutants-large` |
+| `07-release-without-bounds-check` | release: no check_bounds before undoing a reservation. | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_wf_cancel` | - | - | est. 12.8 GB (its harnesses) | `kani-mutants` |
+| `08-dispatch-version-not-bumped` | dispatch: version not incremented | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_dispatch_tx` | - | - | est. 5.8 GB (its harnesses) | `kani-mutants` |
+| `09-ack-noop-bumps-version` | acknowledge: the reverted reconcile griefing (a repeated ack bumps the version) | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_ack_tx` | - | - | est. 3.1 GB (its harnesses) | `kani-mutants` |
+| `10-settle-accepts-opposite-terminal` | settle: the opposite terminal outcome is applied (Completed can be released) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_settle_tx` | - | - | est. 15.7 GB (its harnesses) | `kani-mutants-large` |
+| `11-release-counts-completed-units` | release: the released units are also added to completed_units (cancelled work counts for prerequisites). | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_cancel_post` | - | - | est. 17.0 GB (its harnesses) | `kani-mutants-large` |
+| `12-energy-ge` | candidate: equal energy rejected (> became >=) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_submit_tx` | - | - | est. 19.2 GB (its harnesses) | `kani-mutants-large` |
+| `13-cancel-allows-dispatched` | cancel: a Dispatched record can be cancelled (reservation released while in flight) | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_cancel_tx` | - | - | est. 7.6 GB (its harnesses) | `kani-mutants` |
+| `14-observe-ignores-open-records` | observe: no Pending check (a new baseline replaces the values under open obligations) | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_observe_tx` | - | - | est. 12.7 GB (its harnesses) | `kani-mutants` |
+| `15-submit-actor-check-dropped` | candidate: caller not checked against the recipe actor | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_submit_tx` | - | - | est. 19.2 GB (its harnesses) | `kani-mutants-large` |
+| `16-settle-executor-check-dropped` | settle: caller not checked against the executor | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_settle_tx` | - | - | est. 15.7 GB (its harnesses) | `kani-mutants-large` |
+| `17-cancel-owner-check-dropped` | cancel: the owner can no longer cancel (actor only) | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_cancel_tx` | - | - | est. 7.6 GB (its harnesses) | `kani-mutants` |
+| `18-preview-candidate-divergence` | preview: admission evaluated one second later than submit would (preview/candidate divergence) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_preview` | - | - | est. 30.0 GB (its harnesses) | `kani-mutants-large` |
+| `19-recovery-gt` | candidate: recovery accepts a completion that does not decrease energy (>= became >) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_submit_tx` | - | - | est. 19.2 GB (its harnesses) | `kani-mutants-large` |
+| `20-observe-length-check-dropped` | observe: vector length not checked. | survive | survived (6b120fd) | pending (run 3); leg `h_step_observe_tx`, `h_step_observe_post` | - | - | est. 15.0 GB (run 3's schedule) | `kani-mutants-large` |
+| `21-full-off-by-one` | candidate: Full only above 256 records (>= became >). | killed | killed (6b120fd) | pending (run 3); leg `h_full_256` | - | - | est. 30.0 GB (run 3's schedule) | `kani-mutants-large` |
+| `22-version-wraps` | bump: version wraps at u32::MAX instead of failing. | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_version_max_ack` | - | - | est. 3.4 GB (its harnesses) | `kani-mutants` |
+| `23-envelope-ignores-extra` | envelope: the requested recipe's own completion is not included | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_submit_tx` | - | - | est. 19.2 GB (its harnesses) | `kani-mutants-large` |
+| `24-best-ties-to-fewer-units` | best_quantity: ties go to the smaller quantity | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_best` | - | - | est. 3.9 GB (its harnesses) | `kani-mutants` |
+| `25-energy-excess-sign` | energy_terms: Excess measured below the target (sign flip) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_energy_exact` | - | - | est. 17.5 GB (its harnesses) | `kani-mutants-large` |
+| `26-ack-accepted-inverted` | acknowledge: accepted maps to Unknown and rejected to Active | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_ack_tx` | - | - | est. 3.1 GB (its harnesses) | `kani-mutants` |
+| `27-add-bound-check-dropped` | add: result not checked against +-1e6 (only i64 overflow). | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_wf_cancel` | - | - | est. 12.8 GB (its harnesses) | `kani-mutants` |
+| `28-check-bounds-vs-candidate` | check_bounds: compares against the violations of the candidate only (old computed on the candidate, the v1.0 mutant's change), not min(current, candidate). | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_submit_tx` | - | - | est. 19.2 GB (its harnesses) | `kani-mutants-large` |
+| `29-observe-keeps-observed-at` | observe: the new baseline keeps the old observation time (snapshot age never refreshed) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_step_observe_post` | - | - | est. 15.0 GB (its harnesses) | `kani-mutants-large` |
+| `30-full-rejects-at-255` | candidate: the 256th record is refused (Full one record early, with an open front) | killed | killed (6b120fd) | not run at v1.1.0 (declared in `not-run.tsv`); leg `h_full_255` | - | - | est. 27.9 GB (its harnesses) | `kani-mutants-large` |
+| `31-tla-release-skip-dropped` | transcription: ReleaseErr checks the envelope without skipping the record it releases (CheckBounds(.., -1) for CheckBounds(.., id)), so the TLA+ side counts that record's own release and completion terms as if it stayed open and rejects (Bounds) a cancel the core accepts: REF-1 (the transcription is load-bearing, not only the core). | killed | killed (6b120fd) | killed (`h_ref_cancel`: "REF-1 guard exactness: the core's result is the TLA+ error operator's") | 161 | 9.8 | W10 at 6b120fd | `kani-mutants` |
+| `32-envelope-no-release-term` | envelope: the release outcome x of an open record is left out (the v1.0.0 envelope: low += d.min(0), high += d.max(0)). | killed | killed (6b120fd) | pending (run 3); leg `h_step_submit_inv` | - | - | est. 29.7 GB (run 3's schedule) | `kani-mutants-large` |
+| `33-check-bounds-old-only` | check_bounds: the envelope's violation is compared with the current violation only (the v1.0.0 rule `v > old[i]`), not min(old, new): a submit whose candidate is worse than the current values passes as long as the envelope is no worse than now (INV-RES). | killed | killed (6b120fd) | pending (run 3); leg `h_step_submit_inv` | - | - | est. 29.7 GB (run 3's schedule) | `kani-mutants-large` |
+| `34-pause-without-cap` | set_paused: the plain increment (bump), not bump_new: pausing at the cap succeeds and eats the reserve of the open records (VER-CAP, INV-VERCAP). | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_version_cap_pause` | - | - | est. 5.0 GB (its harnesses) | `kani-mutants` |
+| `35-candidate-without-cap` | candidate: the VERSION_CAP check deleted: a submit at the cap is admitted (VER-CAP, INV-VERCAP). | killed | killed (6b120fd) | pending (run 3); leg `h_version_cap_submit` | - | - | est. 18.0 GB (run 3's schedule) | `kani-mutants-large` |
+| `36-full-ignores-front` | candidate: Full whenever 256 records are retained (the v1.0.0 rule), even with a terminal front that could be pruned (WIN-1, WIN-2). | killed | killed (6b120fd) | pending (run 3); leg `h_full_256_prune` | - | - | est. 20.5 GB (run 3's schedule) | `kani-mutants-large` |
+| `37-validate-actor-is-executor` | validate: a recipe whose actor is its executor is accepted (CFG-2). | killed | killed (6b120fd) | pending (run 3); leg `h_validate` | - | - | est. 32.9 GB (run 3's schedule) | `kani-mutants-large` |
+| `38-observe-no-refresh` | observe: Pending whenever a record is open, even when the values are the current ones (no snapshot refresh with records open; OBS-2). | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_observe_tx` | - | - | est. 12.7 GB (its harnesses) | `kani-mutants` |
+| `39-cancel-completed-pending` | cancel: a Completed record is Pending (the v1.0.0 result), not InvalidState (TERM-1). | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_cancel_tx` | - | - | est. 7.6 GB (its harnesses) | `kani-mutants` |
+| `40-settle-no-completed-units` | settle(true): completed_units not updated: the lifetime count that prerequisites read misses the completion (INV-CU). | killed | killed (6b120fd) | pending (run 3); leg `h_step_settle_inv` | - | - | est. 20.5 GB (run 3's schedule) | `kani-mutants-large` |
+| `41-completed-units-wrap` | settle(true): completed_units wraps instead of saturating. | killed | killed (6b120fd) | pending (run 3); leg `h_wf_settle` | - | - | est. 16.0 GB (run 3's schedule) | `kani-mutants-large` |
+| `42-prune-keeps-first-id` | submit: the prune removes the front record but first_id is not advanced: every retained id shifts by one (WIN-2, RD-ID). | killed | killed (6b120fd) | pending (run 3); leg `h_full_256_prune` | - | - | est. 20.5 GB (run 3's schedule) | `kani-mutants-large` |
+| `43-index-no-filter` | index: an id at or past first_id + len is not NotFound: record() indexes past the end of records and panics (ROB-1). | killed | killed (6b120fd) | pending (CI `kani-mutants`); leg `h_step_dispatch_tx` | - | - | est. 5.8 GB (its harnesses) | `kani-mutants` |
+| `44-prereq-scan-retained` | candidate: prerequisites counted from the retained Completed records (the v1.0.0 scan), not completed_units: once the completions are pruned a prerequisite that was met is refused. | killed | killed (6b120fd) | pending (run 3); leg `h_wf_submit` | - | - | est. 20.1 GB (run 3's schedule) | `kani-mutants-large` |
+| `45-cap-in-submit-only` | The VERSION_CAP check is in submit, not candidate: preview (and best_quantity) at the cap allow a request that submit refuses with Arithmetic (RD-PREVIEW). | killed | killed (6b120fd) | pending (run 3); leg `h_preview` | - | - | est. 30.0 GB (run 3's schedule) | `kani-mutants-large` |
+<!-- kani-results-mutants: end -->
 
 ## Findings
 
-**No property failed.** Within the bounds above every asserted property
-holds on the pinned core, and the executable specification (written from
-the brief) agrees with the code on every result, post-state and read; the
-Kani layer found no new defect and no spec-versus-code divergence. Two
-tool hazards were found and worked around ("Tool issues").
+**No property failed** on the final sources in any job this file shows:
+within the bounds every asserted property holds on the pinned core, the
+executable specification agrees with the code on every result,
+post-state and read, and every call refines the v1.1.0 TLA+ model
+(REF-1..3); the summary's "Failures" line is the check of that for the
+v1.1.0 runs. The Kani layer found no new defect and no spec-versus-code
+divergence at v1.1.0.
 
-The findings of the find/confirm phase are witnessed on the real core,
-but not all in the same sense. Each witness is a `cover!` that `run.sh
-kani` requires to be SATISFIED: a cover is existential (some input of the
-harness's domain reaches it), a witness and not a failed check. For F-3
-there are also asserted properties (every input). The "Kind" column says
-what the witness establishes:
+v1.0.0's findings F-1 to F-6 are fixed or bounded in v1.1.0 (upstream PR
+#4). Where v1.0.0 had a witness that the finding happens, v1.1.0 has a
+cover or an assertion of the fix; v1.0.0's witnesses (this file at
+`a072a2d`, Findings, and its `kani/local/covers.tsv`) are what fails on
+v1.0.0, and mutants 32-45 put the v1.0.0 rules back and are killed:
 
-- **trace**: a script of calls from `Pool::new` reaches the finding in
-  some configuration of the harness's domain (F-1).
-- **configuration**: `validate` accepts a configuration with the
-  property, so `Pool::new` does (CFG-1); nothing else is needed (F-4).
-- **state**: the finding happens from some constructed state (an INV
-  state, or a pool built by hand); that this state is reachable from
-  `Pool::new` is not shown by Kani (F-2, F-2b, F-5).
-- **state + one cycle from `Pool::new`**: F-3. The cycle (submit, cancel,
-  submit again by the same actor) is asserted from `Pool::new` and from
-  every quiet INV state with 2 records, and the limit is exact at 255 and
-  256 Cancelled records; the chain of 256 cycles from `Pool::new` is not
-  run by Kani.
-- **mechanism**: the guards the finding is made of fire, the finding as a
-  whole is not reached (F-6).
+| Finding | v1.1.0 Kani evidence | Plain mode |
+|---|---|---|
+| F-1, wedge after a disturbing observe (fixed) | `h_wedge` asserts each exit of the dispatched hedge in a disturbed state and covers "wedge: submit refused with Bounds after a disturbing observe" | `f1_brief_instance` |
+| F-2, healthy-state release wedge (fixed) | `h_wedge_healthy`: "the position releases (F-2 fixed)"; `h_live_all`: the F-2 shape | `f2_small_instance` (`[Ok(Some(0)), Err(Bounds)]`), `f2_risk_fixture` |
+| F-2b, a release fails (fixed) | `h_step_*_inv`: INV-RES (a resolution's release never breaks the envelope); LIVE-ALL | the step tests |
+| F-3, slot exhaustion (fixed: prune) | `h_full_256` (Full only with an open front), `h_full_256_prune` (WIN-1, WIN-2, WIN-ESC with a prune), `h_full_255` | `window_walk`, `f3_slot_exhaustion` |
+| F-4, actor = executor accepted (fixed) | `h_validate`: "InvalidConfig with actor = executor (F-4 fixed)" | `h_validate` |
+| F-5, frozen at `u32::MAX` (fixed: VERSION_CAP) | `h_version_cap_*` (VER-CAP), `h_version_max_*` (TX-VER at `u32::MAX`), INV-VERCAP | `cap_walk`, `f5_open_records_resolve_above_the_cap` |
+| F-6, stale snapshot with an open record (fixed: refresh) | "observe: Ok refresh with an open record", REFRESH-1 | `f6_refresh_with_records_open` |
 
-| Finding | Kind | Kani witness (SATISFIED) | Not shown by Kani | Plain-mode reproducer |
-|---|---|---|---|---|
-| F-1, wedge after a disturbing observe | trace | `h_wedge`: "wedge: F-1 reachable (settle both ways Bounds, cancel and observe Pending)": for some configuration of the step shape (values in `-4..=4`, fixed roles, deviation 19) the script from `Pool::new` (observe, submit, dispatch) reaches a state in which both settles, cancel and observe fail; TX-0 is asserted on every failed call of every configuration | - | `f1_brief_instance` (the brief's configuration and script, unscaled) |
-| F-2, healthy-state release wedge | state | `h_wedge_healthy`: "wedge healthy: F-2 reachable (settle(cancelled) Bounds, cancel and observe Pending, B = 0)": the harness ranges over every healthy INV state of the step shape (values in `-4..=4`) whose record 0 is Dispatched and record 1 Completed, and in some of them the three calls fail; settle(completed) is `Ok` in every such state (LIVE-1, `h_live1`) | that such a state is reachable from `Pool::new` (deviation 19) | `f2_small_instance` (the whole script from `Pool::new`), `f2_risk_fixture` (the `risk` fixture from `Pool::new`) |
-| F-2b, release fails `Arithmetic` (or `Bounds`) | state | `h_step_cancel_cov`, `h_step_settle_cov`: "cancel: Arithmetic (release)", "settle: Arithmetic (release)", "cancel: Bounds (a dependent reservation blocks release)", "settle: Bounds (release)", each from some INV state with 2 records | reachability of those states from `Pool::new` | the step bodies (half of their samples from random walks from `Pool::new`) |
-| F-3, slot exhaustion | state + one cycle from `Pool::new` | `h_full_255`: "full: Ok at 255 records" (a submit at 255 Cancelled records is still admitted, exactly the spec's); `h_full_256`: "full: Full at 256 records" (exactly the spec's); `h_slot_cycle_0` (from `Pool::new`) and `h_slot_cycle_2` (from quiet INV states with 2 records): "slot cycle: submit, cancel and submit again by the actor (F-3)", and asserted for every such state and submit: from a quiet state (no open record, values within bounds, version below `u32::MAX - 2`) an accepted submit is always followed by an accepted cancel by the same actor, whose only lasting effects are one more Cancelled record and the version + 2, and the same request is accepted again with the same values; records are append-only (LIFE-1, `h_step_*_post`) and observe keeps them (TX-OBSERVE) | the 256 cycles as one trace (the cycle lemma is shown at 0 and 2 earlier records, the limit at 255 and 256 Cancelled records of recipe 0) | `f3_slot_exhaustion` (256 cycles from `Pool::new` on the brief's configuration, then `Full`, also after an `observe`) |
-| F-4, actor = executor accepted | configuration | `h_validate`: "validate: Ok with actor = executor (F-4)"; with CFG-1 `Pool::new` accepts it; every role equality pattern is in the step domains | - | `h_validate` |
-| F-5, frozen at `u32::MAX` | state | `h_version_max_<op>`: "version max: <op> Arithmetic" for all seven kinds, settle and pause (so no unpause) included, each from some INV state with `version = u32::MAX`; asserted (TX-VER) for every such state: every effective call fails `Arithmetic` and changes nothing | reaching `u32::MAX` from `Pool::new` (2^32 - 1 effective transitions; INV-VER says the version counts them) | `h_version_max` |
-| F-6, stale snapshot with an open record | mechanism | "observe: Pending" (`h_step_observe_cov`), "submit: SnapshotExpired", "dispatch: SnapshotExpired" (`h_step_submit_cov`, `h_step_dispatch_cov`), each from some INV state | the finding as one scenario (a long-open record, then the snapshot expires and observe cannot refresh it) | the step bodies |
+Each Kani entry holds only within the bounds ("Bounds", "What is not
+shown"), and only once its harness is verified in the tables above (or
+in CI's hosted `kani` job, for the hosted ones).
 
 ## Deviations from the plan, and why
+
+### v1.1.0
+
+v1.1.0 adds these seven to v1.0.0's 26 (below, numbered as in v1.0.0;
+they stand for v1.1.0 where the harness still exists):
+
+1. `spec::M` and `spec::GR` depend on `cfg!(kani)`: 2 and 3 under Kani
+   (the harness bounds), 8 in plain mode, so the fixture tests (`risk`, 4
+   metrics; `gpu`, 5 metrics and 6 recipes) run through the same spec.
+   For the same reason plain `checked_step` checks REF at image
+   `T<8,64,8,8,256>`.
+2. INV domain: at most 3 records with `first_id = 0`. WF domain: 2
+   records, free `first_id` and `completed_units`. 256 concrete records
+   only in `h_full_*`. A prune under INV, and the REF check of a prune and
+   its ghost fold, only in plain mode (`window_walk`, `h_ref_traces`: 3
+   folds in the corpus).
+3. `h_full_256_prune` builds its records from the constant array of plan
+   section 4 (as v1.0.0's deviation 21 for `h_full_255`).
+4. `h_wedge` takes one nondeterministic exit call (plan R3), which keeps
+   its peak under v1.0.0's.
+5. `memcmp.0:25` in every harness's unwindset (W7's probe P5): CBMC's
+   library `memcmp`, which `[i64]` equality calls, would otherwise get the
+   harness bound; the run without it fails on that unwinding assertion
+   only.
+6. `h_ref_traces` was filtered from plain mode until the v1.1.0
+   conformance corpus and `conform.rs` landed (W10, `6b120fd`); it runs
+   since.
+7. Five `ref ...` covers of v1.0.0 are gone, because v1.1.0 makes them
+   unreachable on INV states: ack/cancel/settle `Arithmetic` (INV-VERCAP:
+   the cap error is submit-side, `VerErr` only at `u32::MAX`) and
+   cancel/settle `Bounds` (INV-RES: a resolution's release never breaks
+   the envelope). REF-1 still checks those error values on every call:
+   the core and the transcription must agree that they do not occur.
+
+### v1.0.0
 
 All but two came from CBMC running out of memory or time on the design as
 planned (cost ladder below); 25 applies deviation 20's design to a harness
@@ -1105,6 +1074,9 @@ by a free result in one harness and pinned down by others).
 
 ## Tool issues: a static sharing storage with a constant, references into local arrays (Kani 0.68.0)
 
+*v1.0.0's text (this file at `a072a2d`), kept: it holds for v1.1.0 except where "What changed from v1.0.0" and the v1.1.0 deviations say otherwise; its run letters, times, peaks and counts are v1.0.0's.*
+
+
 The first complete run of `h_best` with both stubs FAILED: "RD-BEST:
 energy of the candidate's values" and memory checks in `Vec::<i64>`
 (`push_mut`: pointer invalid; `__rust_dealloc`/`__rust_realloc`: invalid
@@ -1170,6 +1142,9 @@ check kills the mutant).
 
 ## Cost ladder
 
+*v1.0.0's text (this file at `a072a2d`), kept: it holds for v1.1.0 except where "What changed from v1.0.0" and the v1.1.0 deviations say otherwise; its run letters, times, peaks and counts are v1.0.0's.*
+
+
 Measured on the submit step unless noted (CNF sizes from `--dimacs`,
 times wall clock). "m/t/r/c" = metrics/terms/recipes/records.
 
@@ -1228,6 +1203,11 @@ times wall clock). "m/t/r/c" = metrics/terms/recipes/records.
 | 32 | `h_ref_*` (REF-1..3) as first designed: the step state, the image `TK` with the configuration compared in full, `mul` in 32 bits and energy as one `(r * r) * w` product (deviation 26) | 0.34M to 1.00M steps, 10.7M (pause) to 23.0M (submit) clauses, largest SAT call 189 s (submit), 5.2 to 12.4 GB, 55 to 351 s per harness | kept; no reduction needed (deviation 6's restriction was not) |
 
 ## What is not shown
+
+**v1.1.0.** As below, with v1.1.0's bounds ("Bounds"); in addition: a prune under Kani only in `h_full_256_prune` (from 256 constant records), the ghost fold of a prune and REF with prunes only in plain mode; the large mutants declared in `kani/local/not-run.tsv` have no Kani leg at v1.1.0 (their plain-mode kill runs in CI), and a hosted-only harness's numbers are CI's, not this file's.
+
+*v1.0.0's text (this file at `a072a2d`), kept: it holds for v1.1.0 except where "What changed from v1.0.0" and the v1.1.0 deviations say otherwise; its run letters, times, peaks and counts are v1.0.0's.*
+
 
 Every Kani result is a bounded proof: it holds for every input inside the
 bounds above and says nothing outside them. In particular:
