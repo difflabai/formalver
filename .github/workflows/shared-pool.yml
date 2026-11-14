@@ -485,7 +485,7 @@ jobs:
         # the group's slowest hosted time (CI run 43618869922's, else 2.5
         # times the local time), at least 1800 s; the group's harnesses times
         # it fit 330 of the job's 360 minutes. Peaks and local times: the
-        # local measurement (16 of them), else W7's, else v1.0.0's
+        # local measurement (18 of them), else W7's, else v1.0.0's
         # kani/RESULTS.md (peak times 1.25). These groups and kani-large's, or
         # the local record's harnesses, are every harness of kani/run.sh once
         # (tools/scripts/check-kani-record.py, the covers job).
@@ -638,9 +638,9 @@ jobs:
         # kani-record; raising one is fine). These are the local record's
         # harnesses (check-kani-record.py), and kani/local/run-local.py
         # --record runs them, with these timeouts, from this list. Measured
-        # locally: 25 of the 49; not yet (sized from estimates; the record
+        # locally: 26 of the 49; not yet (sized from estimates; the record
         # needs a run of each): h_init h_validate h_energy h_energy_max
-        # h_wedge h_bmc_from_init_po h_slot_cycle_0 h_slot_cycle_2 h_full_256
+        # h_wedge h_slot_cycle_0 h_slot_cycle_2 h_full_256
         # h_bmc_from_init_s_submit h_bmc_from_init_s_dispatch
         # h_bmc_from_init_s_ack h_bmc_from_init_s_settle
         # h_bmc_from_init_s_observe h_step_submit_inv h_step_submit_cov
@@ -651,15 +651,15 @@ jobs:
           - { group: "h_init h_validate h_energy", gb: 33, timeout: 2400 }
           - { group: "h_energy_exact h_energy_max", gb: 40, timeout: 5040 }
           - { group: "h_preview h_preview_post", gb: 30, timeout: 6000 }
-          - { group: "h_live_all h_bmc_from_init_po", gb: 34, timeout: 7200 }
-          - { group: "h_slot_cycle_0 h_slot_cycle_2 h_full_255", gb: 31, timeout: 3240 }
-          - { group: "h_full_256 h_full_256_prune", gb: 40, timeout: 7200 }
-          - { group: "h_version_cap_submit h_version_cap_settle", gb: 18, timeout: 7200 }
-          - { group: "h_wf_submit h_wf_settle", gb: 21, timeout: 7200 }
-          - { group: "h_bmc_from_init_s_submit h_bmc_from_init_s_dispatch h_bmc_from_init_s_ack h_bmc_from_init_s_cancel h_bmc_from_init_s_settle", gb: 37, timeout: 3420 }
-          - { group: "h_bmc_from_init_s_pause h_bmc_from_init_s_observe h_step_submit_tx h_step_submit_post h_step_submit_inv", gb: 30, timeout: 3360 }
-          - { group: "h_step_submit_cov h_step_cancel_post h_step_cancel_inv h_step_settle_tx h_step_settle_post h_step_settle_inv", gb: 23, timeout: 3060 }
-          - { group: "h_step_settle_cov h_step_observe_post h_step_submit_inv_0 h_step_submit_inv_1", gb: 26, timeout: 2160 }
+          - { group: "h_live_all", gb: 19, timeout: 7200 }
+          - { group: "h_bmc_from_init_po h_slot_cycle_0 h_slot_cycle_2", gb: 38, timeout: 6120 }
+          - { group: "h_full_255 h_full_256", gb: 40, timeout: 7200 }
+          - { group: "h_full_256_prune h_version_cap_submit", gb: 21, timeout: 7200 }
+          - { group: "h_version_cap_settle h_wf_submit", gb: 21, timeout: 7200 }
+          - { group: "h_wf_settle h_bmc_from_init_s_submit", gb: 37, timeout: 7200 }
+          - { group: "h_bmc_from_init_s_dispatch h_bmc_from_init_s_ack h_bmc_from_init_s_cancel h_bmc_from_init_s_settle h_bmc_from_init_s_pause h_bmc_from_init_s_observe h_step_submit_tx h_step_submit_post", gb: 23, timeout: 2340 }
+          - { group: "h_step_submit_inv h_step_submit_cov h_step_cancel_post h_step_cancel_inv h_step_settle_tx", gb: 30, timeout: 3360 }
+          - { group: "h_step_settle_post h_step_settle_inv h_step_settle_cov h_step_observe_post h_step_submit_inv_0 h_step_submit_inv_1", gb: 26, timeout: 3060 }
           - { group: "h_step_submit_inv_3 h_step_dispatch_inv_3", gb: 27, timeout: 7200 }
           - { group: "h_step_ack_inv_3 h_step_cancel_inv_3", gb: 21, timeout: 7200 }
           - { group: "h_step_settle_inv_1 h_step_settle_inv_3", gb: 23, timeout: 8460 }
