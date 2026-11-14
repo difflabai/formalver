@@ -125,7 +125,7 @@ NOT_RUN_COLUMNS = ["mutant", "reason"]
 BEGIN = "<!-- kani-local-record: begin"
 END = "<!-- kani-local-record: end -->"
 RERUN = ("re-run the local Kani record: projects/shared-pool/kani/local/run-local.py --record "
-         "(about 4 hours on a 64 GB machine; projects/shared-pool/kani/local/README.md), and commit kani/local")
+         "(many hours on a 64 GB machine; projects/shared-pool/kani/local/README.md), and commit kani/local")
 
 
 REV = os.environ.get("KANI_RECORD_REV") or "HEAD"

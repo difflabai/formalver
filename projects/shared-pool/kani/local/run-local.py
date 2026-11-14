@@ -98,8 +98,9 @@ lock, it kills every job it started (process group and process tree).
 ~/shared-pool-kani-measure/all-<commit>-<UTC time>) and env.txt says `mode
 measurement` and the commit's fingerprint. record.py can assemble the
 record from one or more such runs at one commit, finished or stopped
-early: the large matrices' jobs, each from the run that finished it, with
-the limit it ran under (which the matrix timeout may not be below), and
+early: the large matrices' jobs, each from the latest run that finished
+and passed it, with the limit it ran under (which the matrix timeout may
+not be below), and
 kani-mutants-large mutants no run finished declared in kani/local/
 not-run.tsv. The lanes, the environment and cargo checks, the sampling
 and results.tsv are the record's. --dry-run prints the jobs, their

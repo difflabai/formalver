@@ -3,7 +3,9 @@
 # run-local.py's environment and cargo configuration checks: a synthetic
 # finished local run of the kani-large and kani-mutants-large jobs (at HEAD)
 # records and passes the check, and so do the same jobs split over two
-# runs (measurements stopped early; a later run's result winning) and runs
+# runs (measurements stopped early; the latest passed result winning, a
+# later failure not replacing a pass), a job without a start line (its
+# limit jobs.json's timeout), and runs
 # without the large mutants that not-run.tsv declares; a run with a large
 # job failed or missing, a foreign run, runs at different commits or
 # fingerprints, a declared mutant that a run finished, a declared harness,
@@ -278,7 +280,9 @@ grep -q '^assembled	from 2 measurement runs' "$t/rec2/provenance.txt" && grep -q
   cmp -s "$t/good/jobs.tsv" "$t/rec2/jobs.tsv" && cmp -s "$t/good/covers.tsv" "$t/rec2/covers.tsv" ||
   { echo "FAIL: two runs merged: not the single run's jobs, or provenance without both runs"; sed 's/^/  /' "$t/rec2/provenance.txt"; fail=1; }
 expect 0 "... and the merged record passes" "local Kani record ok" run_check "$t/rec2"
-# The later run wins (provenance says so), also when it failed.
+# The later run wins (provenance says so) when it passed; a failed result
+# never replaces a passed one (taken from the earlier run, provenance says
+# so); a job no run passed is refused, each run's result listed.
 split "$t/A" "$t/B" "True"
 edit "$t/B/results.tsv" "s = '\n'.join(l.replace('2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z') for l in open('$t/m/results.tsv').read().splitlines() if l.startswith('h_wedge\t')) + '\n'"
 rm -rf "$t/rec2"; mkdir "$t/rec2"
@@ -286,10 +290,29 @@ expect 0 "a job in two runs: the later run's" "superseded: h_wedge from run2 \(o
 grep -q '^harness	h_wedge	.*	2026-01-02T00:00:00Z$' "$t/rec2/jobs.tsv" &&
   grep -q "^superseded\.h_wedge	run1's result (ok, rc 0, started 2026-01-01T00:00:00Z) replaced by run2's" "$t/rec2/provenance.txt" ||
   { echo "FAIL: a job in two runs: not the later run's, or not in provenance"; fail=1; }
-rm -rf "$t/rec2"; cp -R "$t/good" "$t/rec2"
 edit "$t/B/results.tsv" "s = re.sub(r'(?m)^(h_wedge\t.*\t)0\tok\t', r'\g<1>1\tTIMEOUT\t', s)"
-expect 1 "a job in two runs, the later one failed" "h_wedge: run\.sh exit 1 \(TIMEOUT\) \(in run2\)" run_records "$t/rec2" "$t/A" "$t/B"
-cmp -s "$t/good/jobs.tsv" "$t/rec2/jobs.tsv" || { echo "FAIL: the later run failed: the record changed"; fail=1; }
+rm -rf "$t/rec2"; mkdir "$t/rec2"
+expect 0 "a job in two runs, the later one failed: the earlier pass" "superseded: h_wedge from run1 \(ok\), not run2 \(TIMEOUT\)" \
+  run_records "$t/rec2" "$t/A" "$t/B"
+cmp -s "$t/good/jobs.tsv" "$t/rec2/jobs.tsv" &&
+  grep -q "^superseded\.h_wedge	run2's result (TIMEOUT, rc 1, started 2026-01-02T00:00:00Z) not taken: it did not pass, and a failed result never replaces run1's passed one$" "$t/rec2/provenance.txt" &&
+  grep -q "^run1\.recorded	.* h_wedge" "$t/rec2/provenance.txt" && grep -q "^run2\.recorded	0 jobs$" "$t/rec2/provenance.txt" ||
+  { echo "FAIL: the later run failed: not run1's h_wedge, or provenance does not say so"; sed 's/^/  /' "$t/rec2/provenance.txt"; fail=1; }
+expect 0 "... and that record passes" "local Kani record ok" run_check "$t/rec2"
+edit "$t/A/results.tsv" "s = re.sub(r'(?m)^(h_wedge\t.*\t)0\tok\t', r'\g<1>1\tTIMEOUT\t', s)"
+rm -rf "$t/rec2"; cp -R "$t/good" "$t/rec2"
+expect 1 "a job in two runs, both failed" "h_wedge: run\.sh exit 1 \(TIMEOUT\) \(in run1\)" run_records "$t/rec2" "$t/A" "$t/B"
+grep -q "h_wedge: run\.sh exit 1 (TIMEOUT) (in run2)" "$t/out" ||
+  { echo "FAIL: both runs failed: run2's result not listed"; sed 's/^/  /' "$t/out"; fail=1; }
+cmp -s "$t/good/jobs.tsv" "$t/rec2/jobs.tsv" || { echo "FAIL: both runs failed: the record changed"; fail=1; }
+# A job without a start line in progress.log: its limit is jobs.json's
+# timeout (the KANI_TIMEOUT run-local.py ran it under).
+rm -rf "$t/A"; cp -R "$t/m" "$t/A"
+edit "$t/A/progress.log" "s = re.sub(r'(?m)^.* start h_wedge on .*\n', '', s)"
+rm -rf "$t/rec2"; mkdir "$t/rec2"
+expect 0 "a job without a start line: jobs.json's timeout" "recorded [0-9]+ harnesses" run_records "$t/rec2" "$t/A"
+cmp -s "$t/good/jobs.tsv" "$t/rec2/jobs.tsv" ||
+  { echo "FAIL: no start line: not the record with jobs.json's timeout as limit_s"; grep h_wedge "$t/rec2/jobs.tsv" | sed 's/^/  /'; fail=1; }
 # Refused, the record untouched: a large mutant in no run and not declared;
 # runs at different fingerprints or commits; a run given twice.
 nogo() { # nogo <name> <pattern> <run dir>...

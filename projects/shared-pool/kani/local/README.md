@@ -21,7 +21,7 @@ The split is in `.github/workflows/shared-pool.yml`:
 
 | File | Written by | Contents |
 |---|---|---|
-| `provenance.txt` | `record.py` | The runs' provenance as `key<TAB>value` lines: `commit` (the commit run), `kani_tree` (its `projects/shared-pool/kani` tree), one `input<TAB>name<TAB>value` line per Kani input, `fingerprint`, `digest` (sha256 of `jobs.tsv`, `covers.tsv` and `not-run.tsv` if there is one), `kani`, `cbmc`, `rustc`, `host`, `started`, `finished`, `parallel` (lanes and memory budget), `kani_max_gb`, `kani_env` (the run's other `KANI_*` variables), `cargo_config` (the cargo configuration files outside the lanes that `run-local.py` found), `runner`, `jobs` (counts), `assembled` (from which runs, and that a later run's result replaces an earlier one's); then per run `runN` (its directory), `runN.status` (complete, or stopped with how many jobs finished), `runN.finished`, every `env.txt` fact as `runN.<key>` (lanes, budget, mode, fingerprint, ...) and `runN.recorded` (the jobs taken from it); `superseded.<job>` for a job that an earlier run also finished, `not_run.<mutant>` for a declared one. |
+| `provenance.txt` | `record.py` | The runs' provenance as `key<TAB>value` lines: `commit` (the commit run), `kani_tree` (its `projects/shared-pool/kani` tree), one `input<TAB>name<TAB>value` line per Kani input, `fingerprint`, `digest` (sha256 of `jobs.tsv`, `covers.tsv` and `not-run.tsv` if there is one), `kani`, `cbmc`, `rustc`, `host`, `started`, `finished`, `parallel` (lanes and memory budget), `kani_max_gb`, `kani_env` (the run's other `KANI_*` variables), `cargo_config` (the cargo configuration files outside the lanes that `run-local.py` found), `runner`, `jobs` (counts), `assembled` (from which runs, and that each job's result is the latest that passed); then per run `runN` (its directory), `runN.status` (complete, or stopped with how many jobs finished), `runN.finished`, every `env.txt` fact as `runN.<key>` (lanes, budget, mode, fingerprint, ...) and `runN.recorded` (the jobs taken from it); `superseded.<job>` for a job that another run also finished (an earlier result the later run's replaced, or a later one that did not pass), `not_run.<mutant>` for a declared one. |
 | `jobs.tsv` | `record.py` | One row per job: `kind` (harness or mutant), `name` (a mutant's full patch name), `result` (`ok`, `ok-FAILED` for `h_canary`; a mutant's expect/plain/kani, such as `killed/killed/killed`), `seconds` (`run.sh`'s time for a harness; the whole job for a mutant), `job_seconds`, `cbmc_peak_gb` (CBMC's largest resident memory, sampled every 3 s), `tree_peak_gb` (the whole `run.sh` process tree), `limit_s` (the `KANI_TIMEOUT` the job ran under: its matrix timeout in a `--record` run, `run-local.py`'s limit in a measurement; the matrix timeout may not be lower), `covers` (a harness's "N of M"), `kani_harnesses` (the harnesses a mutant ran), `started_utc`. Harnesses come first, in `run.sh list` order, then mutants by name. |
 | `covers.tsv` | `record.py` | The recorded harnesses' cover results: `family`, `cover`, `status` (`run.sh`'s `covers.tsv`, run with `KANI_DEFER_COVERS=1`) plus the `harness`. The `covers` job checks them with the hosted groups' covers. |
 | `not-run.tsv` | by hand, before `record.py` | Optional: `kani-mutants-large` mutants that no run finished, one `mutant<TAB>reason` line each under that header (the mutant's full patch name; a harness cannot be declared). They are recorded as not run: the record has no Kani result for them, and CI's `mutants` job still checks their plain mode. `record.py` refuses one that a run finished, and an undeclared large mutant that no run finished; the digest covers the file; the check prints a warning for each, every time, and the RESULTS.md table lists them. |
@@ -103,8 +103,9 @@ can change a verdict (below).
 
     # Or assemble the record from measurements (run-local.py --all, also
     # stopped early) at one commit and fingerprint: the jobs of the large
-    # matrices, each from the run that finished it (the later run's when
-    # two did), large mutants that none finished declared in not-run.tsv;
+    # matrices, each from the latest run that finished and passed it (a
+    # later failure does not replace a pass), large mutants that none
+    # finished declared in not-run.tsv;
     # --dry-run checks without writing, and lists what is missing:
     projects/shared-pool/kani/local/record.py --dry-run ~/shared-pool-kani-measure/<run1> ~/shared-pool-kani-measure/<run2>
     projects/shared-pool/kani/local/record.py ~/shared-pool-kani-measure/<run1> ~/shared-pool-kani-measure/<run2>
@@ -154,14 +155,17 @@ the other `KANI_*` variables (`kani-env`) and those files
 `record.py RUN_DIR...` records the jobs of the workflow's `kani-large`
 and `kani-mutants-large` matrices from one or more runs of `run-local.py`
 at one commit: `--record` runs, or measurements (`--all`), complete or
-stopped early. Each job comes from the run that finished it (a row in
-`results.tsv`; a job a stopped run was still running has none), the
-latest run (by `env.txt`'s `started`) when several did, and that run's
-result must pass; `provenance.txt` names every run (`runN`), which jobs
-each gave (`runN.recorded`) and each earlier result a later run replaced
-(`superseded.<job>`). A job's `limit_s` is the `KANI_TIMEOUT` it ran
-under in that run (the start line in `progress.log`, which must agree
-with `jobs.json` and, for a measurement, `estimates.tsv`), which can be
+stopped early. Each job comes from the latest run (by `env.txt`'s
+`started`) that finished it (a row in `results.tsv`; a job a stopped run
+was still running has none) and passed it (exit 0, and `ok` or as its
+patch expects): a failed result never replaces a passed one, as in
+`results-tables.py`'s tables. `provenance.txt` names every run (`runN`),
+which jobs each gave (`runN.recorded`) and every result not taken
+(`superseded.<job>`: an earlier result a later run's replaced, or a later
+one that did not pass). A job's `limit_s` is the `KANI_TIMEOUT` it ran
+under in that run: the start line in `progress.log`, which must agree
+with `jobs.json` and, for a measurement, `estimates.tsv`; without a start
+line, `jobs.json`'s timeout, which `run-local.py` runs it under. It can be
 above its matrix timeout after `--estimates-from` raised it; the matrix
 timeout must then be raised to it. Other jobs of a measurement are not
 recorded (CI's hosted jobs run them). A large mutant that no run
@@ -171,12 +175,9 @@ holds:
 
 - a large job is in no run (a harness), or in no run and not declared in `not-run.tsv` (a mutant)
 - a mutant declared in `not-run.tsv` is in a run, or is not a `kani-mutants-large` mutant (a harness, say)
-- the latest run that finished a large job did not pass it (also when an earlier run did)
-- a recorded job exited non-zero
-- a harness is not `ok` (`h_canary`: `ok-FAILED`)
-- a mutant is not as its patch expects (`killed/killed/killed`, or `survive/survived/survived` for `# must-survive`)
-- a mutant's Kani leg left no log (`<mutant>.<harness>.log`) in its log directory
-- a job's limit in `progress.log` is not its `jobs.json` timeout (or a measurement's `estimates.tsv` limit)
+- no run that finished a large job passed it: exit 0, and a harness `ok` (`h_canary`: `ok-FAILED`), a mutant as its patch expects (`killed/killed/killed`, or `survive/survived/survived` for `# must-survive`); each run's result is listed
+- the result taken disagrees with its logs: a harness's result line in `stdout.txt`, or no `covers.tsv` (`KANI_DEFER_COVERS=1`); a mutant's line in `stdout.txt`, or no log of its Kani leg (`<mutant>.<harness>.log`) in its log directory
+- a recorded job's limit in `progress.log` is not its `jobs.json` timeout (or a measurement's `estimates.tsv` limit)
 - a run directory is given twice, the runs are at different commits or fingerprints, or a run's commit, fingerprint, Kani tree, core pin or Kani/CBMC versions do not match
 - the runs' commit has other Kani inputs than HEAD
 - `kani/RESULTS.md` has no local-record block

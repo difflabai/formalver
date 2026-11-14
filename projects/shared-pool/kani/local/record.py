@@ -6,14 +6,19 @@ usage: record.py [--dry-run] RUN_DIR [RUN_DIR...]
                            kani-mutants-large matrices from runs of
                            run-local.py at one commit and fingerprint:
                            measurements (--all; stopped early is fine) or a
-                           record's run. Each job comes from the run that
-                           finished it; when several did, the latest run
-                           (env.txt started) wins, and provenance.txt says
-                           so. It must have exit 0 and pass (a harness ok,
-                           a mutant as its patch expects, with the log of
-                           its Kani leg); its limit_s is the KANI_TIMEOUT it
-                           ran under (progress.log's start line, jobs.json's
-                           timeout). A kani-mutants-large mutant that no run
+                           record's run. Each job comes from the latest run
+                           (env.txt started) that finished and passed it
+                           (results.tsv: exit 0, a harness ok, a mutant as
+                           its patch expects): a failed result never
+                           replaces a passed one, and provenance.txt names
+                           every result not taken. A job that runs finished
+                           but none passed is refused. The taken result
+                           must agree with its logs (stdout.txt, covers.tsv,
+                           the log of a mutant's Kani leg); its limit_s is
+                           the KANI_TIMEOUT it ran under (progress.log's
+                           start line, which must be jobs.json's timeout;
+                           without one, jobs.json's timeout). A
+                           kani-mutants-large mutant that no run
                            finished must be declared in not-run.tsv in this
                            directory (mutant<TAB>reason; a harness cannot
                            be); a declared one that a run finished is
@@ -207,15 +212,21 @@ def job_checked(run, name, kind, patch, problems):
     if r["rc"] != "0":
         problems.append("%s: run.sh exit %s (%s)" % (where, r["rc"], r["verdict"]))
     # Its limit: the KANI_TIMEOUT it ran under, as progress.log's start line,
-    # jobs.json and (an --all run) estimates.tsv all say.
-    limit = run["limits"].get(name)
+    # jobs.json and (an --all run) estimates.tsv all say. run-local.py runs
+    # a job with jobs.json's timeout as KANI_TIMEOUT, so without a start line
+    # (a progress.log that has none with the limit) that is its limit.
+    limit, src = run["limits"].get(name), "progress.log's"
     if limit is None:
-        problems.append("%s: no start line with its limit in progress.log" % where)
-    elif str(limit) != str(j["timeout"]):
+        if not re.fullmatch(r"[0-9]+", str(j.get("timeout", ""))):
+            problems.append("%s: no start line with its limit in progress.log, and jobs.json's timeout %r is not "
+                            "whole seconds" % (where, j.get("timeout")))
+            return None
+        limit, src = int(j["timeout"]), "jobs.json's"
+    if str(limit) != str(j["timeout"]):
         problems.append("%s: progress.log's limit %d s is not jobs.json's timeout %s" % (where, limit, j["timeout"]))
     elif run["est_limits"] and run["est_limits"].get(name) != str(limit):
-        problems.append("%s: estimates.tsv's limit %s is not progress.log's %d s"
-                        % (where, run["est_limits"].get(name, "(none)"), limit))
+        problems.append("%s: estimates.tsv's limit %s is not %s %d s"
+                        % (where, run["est_limits"].get(name, "(none)"), src, limit))
     if kind == "harness":
         want = "ok-FAILED" if name == "h_canary" else "ok"
         m = re.search(r"^%s\s+(\S+)\s+(\d+)\s+(.*)$" % re.escape(name), so, re.M)
@@ -310,8 +321,20 @@ def read_not_run(d):
     return decl
 
 
+def passed(run, name, kind, rec):
+    """Whether run's results.tsv row of the job passes: exit 0, a harness ok (h_canary ok-FAILED), a mutant as
+    its patch expects. Which run a job is taken from; job_checked then checks that result against its logs."""
+    r = run["results"][name]
+    if kind == "harness":
+        want = "ok-FAILED" if name == "h_canary" else "ok"
+    else:
+        want = "/".join(mutant_header(rec)[0])
+    return r["rc"] == "0" and r["verdict"] == want
+
+
 def assemble(runs):
-    """The large jobs from the runs: rows, covers, superseded [(job, earlier run, later run)], declared, notes."""
+    """The large jobs from the runs: rows, covers, superseded [(job, run not taken, run taken)], declared,
+    notes."""
     large = large_jobs()
     declared = read_not_run(RECORD)
     problems, rows, covers, superseded = [], [], [], []
@@ -334,8 +357,16 @@ def assemble(runs):
             problems.append("%s: in no run %s" % (name, "and not declared in " + NOT_RUN if kind == "mutant" else
                                                   "(a kani-large harness: only a mutant can be declared not run)"))
             continue
-        run = have[-1]
-        superseded += [(name, e, run) for e in have[:-1]]
+        # The latest run (have is in env.txt started order) whose result
+        # passed: a failed result never replaces a passed one. None passed:
+        # every run's result is a problem.
+        ok = [r for r in have if passed(r, name, kind, rec)]
+        if not ok:
+            for r in have:
+                job_row(r, name, kind, rec, problems)
+            continue
+        run = ok[-1]
+        superseded += [(name, e, run) for e in have if e is not run]
         got = job_row(run, name, kind, rec, problems)
         if got:
             got[0]["run"] = run["label"]  # not a jobs.tsv column: provenance's runN.recorded
@@ -438,8 +469,9 @@ def provenance(runs, rows, superseded, declared):
                                   "sampling)")),
         ("jobs", "%d harnesses, %d mutants%s" % (nh, len(rows) - nh, ", %d kani-mutants-large mutants declared not "
                                                  "run (%s)" % (len(declared), NOT_RUN) if declared else "")),
-        ("assembled", "%s: the jobs of the workflow's kani-large and kani-mutants-large matrices, each from the run "
-                      "that finished it (when several did, the latest run's: superseded.* lines)%s"
+        ("assembled", "%s: the jobs of the workflow's kani-large and kani-mutants-large matrices, each from the "
+                      "latest run that finished and passed it (a failed result never replaces a passed one; the "
+                      "results not taken: superseded.* lines)%s"
          % ("from %d measurement %s (run-local.py --all), not a separate --record run"
             % (len(runs), "run" if len(runs) == 1 else "runs") if measure else
             "from %d %s of run-local.py" % (len(runs), "run" if len(runs) == 1 else "runs"),
@@ -453,10 +485,19 @@ def provenance(runs, rows, superseded, declared):
                  (lab + ".finished", "%s (%s)" % (r["finished"], r["finished_note"]))]
         tail += [(lab + "." + k, flat(v)) for k, v in r["env"].items() if k != "finished"]
         tail.append((lab + ".recorded", "%d jobs%s" % (len(took), ": " + " ".join(took) if took else "")))
+    # One line per job: each result not taken, in run order (an earlier one
+    # replaced by the later run's; a later one that did not pass).
+    pos, nottaken = {id(r): i for i, r in enumerate(runs)}, {}
     for name, e, r in superseded:
         x = e["results"][name]
-        tail.append(("superseded." + name, "%s's result (%s, rc %s, started %s) replaced by %s's (the later run)"
-                     % (e["label"], x["verdict"], x["rc"], x["start_utc"], r["label"])))
+        if pos[id(e)] > pos[id(r)]:
+            how = "not taken: it did not pass, and a failed result never replaces %s's passed one" % r["label"]
+        else:
+            how = "replaced by %s's (the later run)" % r["label"]
+        nottaken.setdefault(name, []).append("%s's result (%s, rc %s, started %s) %s"
+                                             % (e["label"], x["verdict"], x["rc"], x["start_utc"], how))
+    for name, xs in nottaken.items():
+        tail.append(("superseded." + name, "; ".join(xs)))
     for m, reason in declared:
         tail.append(("not_run." + m, flat(reason)))
     return [(k, flat(v)) for k, v in tail]
