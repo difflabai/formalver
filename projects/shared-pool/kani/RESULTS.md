@@ -392,7 +392,92 @@ CI); the record does not cover the plain half of a mutant's verdict, and
 every mutant's plain mode on every run.
 
 <!-- kani-local-record: begin (kani/local/record.py writes this block; do not edit) -->
-(record.py writes this block: `kani/local/record.py RUN_DIR...`)
+Local record (`kani/local/`, 48 harnesses and 1 mutants): commit `2d33d33`, Kani inputs fingerprint `384dac67293e` (CI recomputes it, `tools/scripts/check-kani-record.py`); Kani 0.68.0, CBMC 6.11.0; Apple M1 Max 10 cores 64 GB, macOS 27.2.1; 2026-11-14T14:30:33Z to 2026-11-14T21:21:04Z, 3 runs of run-local.py --all (provenance.txt): 2 jobs at a time within 50 GB; 3 jobs at a time within 48 GB; 1 jobs at a time within 60 GB. Time is wall clock per harness including compilation (a mutant: its whole run, plain mode included); peak is CBMC's resident memory, sampled every 3 s (it can understate the footprint: kani/local/README.md, Resident memory is not the footprint); limit is the job's KANI_TIMEOUT.
+
+| Harness | Result | Time (s) | Peak (GB) | Limit (s) | Covers SATISFIED (this harness) |
+|---|---|---:|---:|---:|---|
+| `h_init` | ok | 502 | 32.6 | 1800 | 2 of 2 |
+| `h_validate` | ok | 790 | 36.7 | 2400 | 11 of 11 |
+| `h_energy` | ok | 168 | 17.0 | 1800 | 4 of 4 |
+| `h_energy_exact` | ok | 1092 | 17.5 | 5040 | 0 of 4 |
+| `h_energy_max` | ok | 348 | 32.4 | 1800 | 1 of 1 |
+| `h_preview` | ok | 1933 | 30.0 | 4620 | 6 of 6 |
+| `h_preview_post` | ok | 1131 | 23.7 | 4320 | 0 of 6 |
+| `h_live_all` | ok | 1677 | 18.8 | 7200 | 12 of 12 |
+| `h_wedge` | ok | 679 | 31.8 | 1920 | 3 of 3 |
+| `h_wedge_healthy` | ok | 124 | 14.8 | 1800 | 1 of 1 |
+| `h_bmc_from_init_po` | ok | 1950 | 37.3 | 4800 | 0 of 2 |
+| `h_slot_cycle_0` | ok | 586 | 17.7 | 1800 | 1 of 1 |
+| `h_slot_cycle_2` | ok | 1236 | 30.1 | 2640 | 1 of 1 |
+| `h_full_255` | ok | 1015 | 27.9 | 2340 | 2 of 6 |
+| `h_full_256` | ok | 752 | 39.2 | 4500 | 1 of 6 |
+| `h_full_256_prune` | ok | 467 | 20.5 | 7200 | 3 of 6 |
+| `h_version_cap_submit` | ok | 466 | 18.0 | 7200 | 1 of 7 |
+| `h_version_cap_settle` | ok | 217 | 14.2 | 7200 | 1 of 7 |
+| `h_wf_submit` | ok | 406 | 20.1 | 7200 | 1 of 7 |
+| `h_wf_settle` | ok | 293 | 16.0 | 7200 | 4 of 7 |
+| `h_bmc_from_init_s_submit` | ok | 1141 | 39.6 | 3420 | 2 of 2 |
+| `h_bmc_from_init_s_dispatch` | ok | 266 | 18.7 | 1800 | 0 of 2 |
+| `h_bmc_from_init_s_ack` | ok | 253 | 18.6 | 1800 | 0 of 2 |
+| `h_bmc_from_init_s_cancel` | ok | 351 | 19.6 | 1800 | 0 of 2 |
+| `h_bmc_from_init_s_settle` | ok | 416 | 20.5 | 1800 | 0 of 2 |
+| `h_bmc_from_init_s_pause` | ok | 251 | 15.7 | 1800 | 0 of 2 |
+| `h_bmc_from_init_s_observe` | ok | 300 | 21.5 | 1800 | 0 of 2 |
+| `h_step_submit_tx` | ok | 705 | 19.2 | 1800 | 0 of 67 |
+| `h_step_submit_post` | ok | 619 | 19.2 | 1800 | 0 of 67 |
+| `h_step_submit_inv` | ok | 1039 | 24.9 | 3360 | 0 of 67 |
+| `h_step_submit_cov` | ok | 308 | 18.2 | 1800 | 18 of 67 |
+| `h_step_cancel_post` | ok | 233 | 17.0 | 1800 | 0 of 67 |
+| `h_step_cancel_inv` | ok | 339 | 16.4 | 1800 | 0 of 67 |
+| `h_step_cancel_cov` | ok | 114 | 13.1 | 1800 | 8 of 67 |
+| `h_step_settle_tx` | ok | 243 | 15.7 | 1800 | 0 of 67 |
+| `h_step_settle_post` | ok | 526 | 20.5 | 1800 | 0 of 67 |
+| `h_step_settle_inv` | ok | 942 | 20.4 | 1800 | 0 of 67 |
+| `h_step_settle_cov` | ok | 203 | 17.3 | 1800 | 11 of 67 |
+| `h_step_observe_post` | ok | 145 | 13.1 | 1800 | 0 of 67 |
+| `h_step_submit_inv_0` | ok | 478 | 22.1 | 1800 | 0 of 67 |
+| `h_step_submit_inv_1` | ok | 652 | 25.0 | 1800 | 0 of 67 |
+| `h_step_submit_inv_3` | ok | 1356 | 26.2 | 7200 | 0 of 67 |
+| `h_step_dispatch_inv_3` | ok | 164 | 13.3 | 7200 | 0 of 67 |
+| `h_step_cancel_inv_3` | ok | 775 | 20.1 | 7200 | 0 of 67 |
+| `h_step_settle_inv_1` | ok | 251 | 17.8 | 1800 | 0 of 67 |
+| `h_step_settle_inv_3` | ok | 2761 | 22.1 | 7200 | 0 of 67 |
+| `h_ref_submit` | ok | 509 | 15.1 | 1800 | 12 of 43 |
+| `h_ref_settle` | ok | 289 | 14.4 | 1800 | 5 of 43 |
+
+| Mutant | Expected | Plain | Kani (harness) | Time (s) | Peak (GB) | Limit (s) |
+|---|---|---|---|---:|---:|---:|
+| `20-observe-length-check-dropped` | survive | survived | survived (`h_step_observe_tx`, `h_step_observe_post`) | 363 | 12.7 | 1800 |
+
+**Not run locally** (27 kani-mutants-large mutants declared in `kani/local/not-run.tsv`; the record does not show their Kani leg):
+
+- `01-guard-swap-paused-stale`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `03-submit-expiry-off-by-one`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `05-check-bounds-without-skip`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `06-envelope-ignores-reserved`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `10-settle-accepts-opposite-terminal`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `11-release-counts-completed-units`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `12-energy-ge`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `15-submit-actor-check-dropped`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `16-settle-executor-check-dropped`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `18-preview-candidate-divergence`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `19-recovery-gt`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `23-envelope-ignores-extra`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `25-energy-excess-sign`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `28-check-bounds-vs-candidate`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `29-observe-keeps-observed-at`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `30-full-rejects-at-255`: not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+- `21-full-off-by-one`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `32-envelope-no-release-term`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `33-check-bounds-old-only`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `35-candidate-without-cap`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `36-full-ignores-front`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `37-validate-actor-is-executor`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `40-settle-no-completed-units`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `41-completed-units-wrap`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `42-prune-keeps-first-id`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `44-prereq-scan-retained`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
+- `45-cap-in-submit-only`: not run locally at v1.1.0 before the deadline (run 3 stopped first); plain-mode kill in CI
 <!-- kani-local-record: end -->
 
 ## Bounds
