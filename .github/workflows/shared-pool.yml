@@ -476,8 +476,8 @@ jobs:
       matrix:
         # Written by tools/scripts/kani-matrices.py from the run-local.py
         # --all measurement (Kani fingerprint 384dac67...; runs started
-        # 2026-11-14T14:30:33Z, 2026-11-14T18:12:53Z): do not edit by hand,
-        # re-run it.
+        # 2026-11-14T14:30:33Z, 2026-11-14T18:12:53Z, 2026-11-14T21:13:56Z):
+        # do not edit by hand, re-run it.
         #
         # The 50 harnesses whose peak, rounded up, is 13 GB or less (in memory
         # on ubuntu-latest), in 7 groups, run one at a time. gb: the group's
@@ -625,10 +625,10 @@ jobs:
       matrix:
         # Written by tools/scripts/kani-matrices.py from the run-local.py
         # --all measurement (Kani fingerprint 384dac67...; runs started
-        # 2026-11-14T14:30:33Z, 2026-11-14T18:12:53Z): do not edit by hand,
-        # re-run it.
+        # 2026-11-14T14:30:33Z, 2026-11-14T18:12:53Z, 2026-11-14T21:13:56Z):
+        # do not edit by hand, re-run it.
         #
-        # 48 harnesses in 18 groups: those whose peak, rounded up, is above 13
+        # 48 harnesses in 17 groups: those whose peak, rounded up, is above 13
         # GB; h_full_256, whatever its local peak, at gb 30 or more (in CI it
         # filled ubuntu-latest's 15 GB of memory and about 15 GB of swap); and
         # h_wedge, in a group of its own (the record's self-test samples it).
@@ -638,14 +638,13 @@ jobs:
         # kani-record; raising one is fine). These are the local record's
         # harnesses (check-kani-record.py), and kani/local/run-local.py
         # --record runs them, with these timeouts, from this list. Measured
-        # locally: 47 of the 48; not yet (sized from estimates; the record
-        # needs a run of each): h_energy_max.
+        # locally: 48 of the 48; not yet (sized from estimates; the record
+        # needs a run of each): none.
         include:
           - { group: "h_init h_validate h_energy", gb: 37, timeout: 2580 }
-          - { group: "h_energy_exact h_energy_max", gb: 40, timeout: 5040 }
-          - { group: "h_preview h_preview_post", gb: 30, timeout: 6000 }
-          - { group: "h_live_all h_wedge_healthy", gb: 19, timeout: 7200 }
-          - { group: "h_bmc_from_init_po h_slot_cycle_0", gb: 38, timeout: 6120 }
+          - { group: "h_energy_exact h_energy_max h_preview", gb: 33, timeout: 6000 }
+          - { group: "h_preview_post h_live_all", gb: 24, timeout: 7200 }
+          - { group: "h_wedge_healthy h_bmc_from_init_po h_slot_cycle_0", gb: 38, timeout: 6120 }
           - { group: "h_slot_cycle_2 h_full_255 h_full_256", gb: 40, timeout: 4500 }
           - { group: "h_full_256_prune h_version_cap_submit", gb: 21, timeout: 7200 }
           - { group: "h_version_cap_settle h_wf_submit", gb: 21, timeout: 7200 }
@@ -880,8 +879,8 @@ jobs:
       matrix:
         # Written by tools/scripts/kani-matrices.py from the run-local.py
         # --all measurement (Kani fingerprint 384dac67...; runs started
-        # 2026-11-14T14:30:33Z, 2026-11-14T18:12:53Z): do not edit by hand,
-        # re-run it.
+        # 2026-11-14T14:30:33Z, 2026-11-14T18:12:53Z, 2026-11-14T21:13:56Z):
+        # do not edit by hand, re-run it.
         #
         # The 17 mutants whose Kani leg (the first killed-by; every checked-by
         # of a must-survive patch) peaked at 13 GB or less, rounded up, and
@@ -1020,8 +1019,8 @@ jobs:
       matrix:
         # Written by tools/scripts/kani-matrices.py from the run-local.py
         # --all measurement (Kani fingerprint 384dac67...; runs started
-        # 2026-11-14T14:30:33Z, 2026-11-14T18:12:53Z): do not edit by hand,
-        # re-run it.
+        # 2026-11-14T14:30:33Z, 2026-11-14T18:12:53Z, 2026-11-14T21:13:56Z):
+        # do not edit by hand, re-run it.
         #
         # The 28 mutants whose Kani leg peaked above 13 GB, or runs h_full_256
         # (21). gb: the leg harnesses' largest gb as in kani-large (or the
