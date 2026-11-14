@@ -400,6 +400,7 @@ def preload(jobs, hest, path):
     for m in jobs:
         if m["kind"] == "mutant" and m["basis"] != "W7":
             m["est"], m["peak"], m["basis"], m["source"] = mutant_estimate(m["leg"], m["survive"], hest)
+            m["timeout"] = max([m["timeout"]] + [byname[h]["timeout"] for h in m["leg"] if h in byname])
     jobs.sort(key=all_order)
     return n
 
