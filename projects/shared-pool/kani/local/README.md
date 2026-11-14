@@ -277,7 +277,17 @@ So:
   runner's 2.6 GB to spare and its swap file are the margin for the
   difference, and CI's `kani` job, which runs every hosted harness when a
   change reaches the Kani layer, is the check that a hosted harness fits:
-  one that does not fit fails there, it is not skipped.
+  one that does not fit fails there, it is not skipped. Of the hosted
+  harnesses the side sampler saw, `h_step_observe_inv_3` (15 GB, above)
+  came nearest to the runner's memory; it is in a `kani` group at v1.1.0.
+  If a hosted harness fails there for memory, add it to `CI_LARGE` in
+  `tools/scripts/kani-matrices.py`, as `h_full_256` is: that keeps it in
+  `kani-large` (and a mutant whose Kani leg runs it in
+  `kani-mutants-large`) whatever its local peak. Then rerun
+  `kani-matrices.py --write`, `record.py` and `results-tables.py --write`
+  on the same runs. A run must have passed the harness (run 3 passed
+  `h_step_observe_inv_3`); a large mutant that no run finished goes into
+  `not-run.tsv`.
 - `KANI_MAX_GB` (40) did not stop `h_full_256` at a 72 GB footprint,
   because its RSS stayed at 39.2 GB.
 - The memory budget (`--budget-gb`) counts RSS (a job's estimate or its
