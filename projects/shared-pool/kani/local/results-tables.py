@@ -32,8 +32,18 @@ since, 6b120fd changed plain mode only) has W7's numbers. A job of a RUN
 still going (its progress.log ends in neither ALL DONE nor a stop) is
 "pending (LABEL)". Any other job is the hosted CI job's whose matrix holds
 it (the kani and kani-mutants jobs run them on every change), declared not
-run (not-run.tsv), or pending / not run (--final), with run-local.py's
-estimate. The CI job column is the workflow's matrices as they are now.
+run (not-run.tsv), or pending / not run (--final), with an estimate:
+run-local.py's from the RUNs' results, or, for a harness still at v1.0.0's
+peak x1.25, the latest RUN's schedule (jobs.json) where it had a better
+basis (run 3's holds h_full_256 at 30 GB); mutants from their harnesses.
+The CI job column is the workflow's matrices as they are now
+(check-kani-record.py matrix; a matrix it cannot read is an error).
+
+The summary: a Verdict line (the Status rule of RESULTS.md: no failure and,
+with --final, no harness not run; "open" without --final), the harnesses,
+the mutants, the Split (the four matrices' sizes), the Split check (every
+job in exactly one matrix, no matrix name that is not a job, no job
+measured here in kani / kani-mutants above 13 GB) and the Failures.
 """
 import argparse
 import importlib.util
@@ -56,24 +66,25 @@ COLS = ["job", "kind", "lane", "start_utc", "secs", "rc", "verdict", "peak_tree_
 NOT_RUN = os.path.join(HERE, "not-run.tsv")
 
 # W7's v1.1.0 measurements (w7-notes.md "Probes" and "Kani: h_ref"): run.sh's
-# seconds, peak GB, clauses (M, the logs' last CNF), covers, label. A probe's
-# peak is its process tree's, which was cbmc in every probe (both columns); a
-# ref run's is cbmc's while that harness ran (no tree figure). Kani harness
-# code of 69cca54 (probes) and db957d4 (run.sh ref), one job at a time.
+# seconds, CBMC's peak GB, the process tree's peak GB (None: not sampled),
+# clauses (M, the logs' last CNF), covers, label. A probe has both peaks
+# (w7-probes/probes.tsv cbmc_peak_gb, tree_peak_gb); a ref run has cbmc's
+# while that harness ran only. Kani harness code of 69cca54 (probes) and
+# db957d4 (run.sh ref), one job at a time.
 W7 = {
-    "h_full_256_prune": (451, 20.5, 39.4, "3 of 6", "probe P1"),
-    "h_step_submit_inv": (1061, 29.7, 74.8, "0 of 67", "probe P2"),
-    "h_init": (452, 33.0, 54.7, "2 of 2", "probe P3"),
-    "h_wedge": (573, 32.6, 80.7, "3 of 3", "probe P4"),
-    "h_step_observe_tx": (113, 11.7, 25.9, "0 of 67", "probe P5"),
-    "h_validate": (746, 32.9, 77.5, "11 of 11", "probe"),
-    "h_ref_submit": (507, 14.7, 28.3, "12 of 43", "ref run"),
-    "h_ref_dispatch": (67, 7.5, 12.3, "8 of 43", "ref run"),
-    "h_ref_ack": (57, 6.0, 12.0, "3 of 43", "ref run"),
-    "h_ref_cancel": (129, 11.1, 19.9, "6 of 43", "ref run"),
-    "h_ref_settle": (273, 14.7, 28.6, "5 of 43", "ref run"),
-    "h_ref_pause": (59, 6.0, 12.0, "3 of 43", "ref run"),
-    "h_ref_observe": (80, 8.6, 16.8, "6 of 43", "ref run"),
+    "h_full_256_prune": (451, 20.5, 20.5, 39.4, "3 of 6", "probe P1"),
+    "h_step_submit_inv": (1061, 29.7, 29.7, 74.8, "0 of 67", "probe P2"),
+    "h_init": (452, 32.9, 33.0, 54.7, "2 of 2", "probe P3"),
+    "h_wedge": (573, 32.6, 32.6, 80.7, "3 of 3", "probe P4"),
+    "h_step_observe_tx": (113, 11.7, 11.7, 25.9, "0 of 67", "probe P5"),
+    "h_validate": (746, 32.9, 32.9, 77.5, "11 of 11", "probe"),
+    "h_ref_submit": (507, 14.7, None, 28.3, "12 of 43", "ref run"),
+    "h_ref_dispatch": (67, 7.5, None, 12.3, "8 of 43", "ref run"),
+    "h_ref_ack": (57, 6.0, None, 12.0, "3 of 43", "ref run"),
+    "h_ref_cancel": (129, 11.1, None, 19.9, "6 of 43", "ref run"),
+    "h_ref_settle": (273, 14.7, None, 28.6, "5 of 43", "ref run"),
+    "h_ref_pause": (59, 6.0, None, 12.0, "3 of 43", "ref run"),
+    "h_ref_observe": (80, 8.6, None, 16.8, "6 of 43", "ref run"),
 }
 # Mutant 31 (W10 review, 6b120fd): job seconds, peak (W7, db957d4), killer, property.
 W7_MUTANTS = {
@@ -101,18 +112,23 @@ def run_local():
 
 
 def matrices():
-    """{job name: CI job}, {CI job: [(entry, gb, timeout)]} from the workflow's four Kani matrices."""
-    where, entries = {}, {}
+    """{job name: CI job}, {CI job: [(entry, gb, timeout)]}, [name listed twice] from the workflow's
+    four Kani matrices. A matrix that cannot be read is an error, not an empty matrix."""
+    where, entries, twice = {}, {}, []
     for ci in ("kani", "kani-large", "kani-mutants", "kani-mutants-large"):
-        r = subprocess.run([sys.executable, "-I", CHECK, "matrix", ci], capture_output=True, text=True)
-        if r.returncode != 0:
-            continue
-        for line in r.stdout.splitlines():
+        out = sh(sys.executable, "-I", CHECK, "matrix", ci)
+        for line in out.splitlines():
+            if not line.strip():
+                continue
             entries.setdefault(ci, []).append(tuple(line.split("\t")))
-            names = line.split("\t")[0].split()
-            for n in names:
-                where[n if ci in ("kani", "kani-large") else "mutant-" + n] = ci
-    return where, entries
+            for n in line.split("\t")[0].split():
+                key = n if ci in ("kani", "kani-large") else "mutant-" + n
+                if key in where:
+                    twice.append(key)
+                where[key] = ci
+        if not entries.get(ci):
+            sys.exit("results-tables.py: the workflow's %s matrix is empty" % ci)
+    return where, entries, twice
 
 
 def v10_table():
@@ -150,13 +166,19 @@ def violated(log):
 
 
 def read_runs(runs):
-    """{job: measurement} from the RUN directories, later ones winning; {label: jobs listed but not finished}."""
-    got, listed = {}, {}
+    """{job: measurement} from the RUN directories, later ones winning; {label: {job: its jobs.json entry}}
+    of every RUN (its schedule); the labels of the RUNs still going."""
+    got, sched, going = {}, {}, []
     for label, d in runs:
         d = os.path.expanduser(d)
         if not os.path.isdir(d):
             print("results-tables.py: %s: no directory %s (skipped)" % (label, d), file=sys.stderr)
             continue
+        try:
+            with open(os.path.join(d, "jobs.json")) as f:
+                sched[label] = {j["name"]: j for j in json.load(f)}
+        except (OSError, ValueError):
+            sched[label] = {}
         # A run still going (progress.log ends in neither ALL DONE nor a stop)
         # has its unfinished jobs pending; an ended run's are not.
         try:
@@ -165,11 +187,7 @@ def read_runs(runs):
         except OSError:
             last = ""
         if not re.search(r"ALL DONE|not complete|stopped", last):
-            try:
-                with open(os.path.join(d, "jobs.json")) as f:
-                    listed[label] = {j["name"]: j for j in json.load(f)}
-            except (OSError, ValueError):
-                pass
+            going.append(label)
         try:
             with open(os.path.join(d, "results.tsv")) as f:
                 rows = [dict(zip(COLS, l.rstrip("\n").split("\t"))) for l in f if l.strip()]
@@ -211,7 +229,7 @@ def read_runs(runs):
             ok = r["rc"] == "0"
             if prev is None or ok or prev["rc"] != "0":
                 got[name] = m
-    return got, listed
+    return got, sched, going
 
 
 def declared():
@@ -265,11 +283,29 @@ def tables(args):
         p = os.path.join(os.path.expanduser(d), "results.tsv")
         if os.path.exists(p):
             rl.preload(jobs, hest, p)
-    got, listed = read_runs(runs)
-    if args.final:
-        # The runs are over: a job no RUN finished is not pending in one,
-        # even if a run's progress.log does not show its end (SIGKILL).
-        listed = {}
+    got, sched, going = read_runs(runs)
+    # {label: schedule} of the RUNs still going, whose unfinished jobs are
+    # "pending (LABEL)". --final: the runs are over, a job no RUN finished is
+    # not pending in one, even if a run's progress.log does not show its end
+    # (SIGKILL).
+    listed = {} if args.final else {l: sched[l] for l in going}
+    # A harness whose estimate is still v1.0.0's (or unknown) takes the
+    # latest RUN's schedule where that had a better basis, running or ended
+    # (run 3's --estimates-from holds h_full_256 at 30 GB, not v1.0.0's
+    # 0.8 GB); the mutants are re-estimated from the harnesses.
+    weak = ("v1.0.0", "unknown")
+    for j in jobs:
+        if j["kind"] != "harness" or j.get("basis") not in weak:
+            continue
+        for label in reversed(list(sched)):
+            e = sched[label].get(j["name"])
+            if e and e.get("basis") not in weak and e.get("peak") is not None:
+                j["peak"], j["est"], j["basis"] = e["peak"], e.get("est", j["est"]), "%s's schedule" % label
+                hest[j["name"]] = (j["est"], j["peak"], j["basis"])
+                break
+    for j in jobs:
+        if j["kind"] == "mutant" and j.get("basis") != "W7":
+            j["est"], j["peak"], j["basis"], j["source"] = rl.mutant_estimate(j["leg"], j["survive"], hest)
     extra = []
     for c in args.covers:
         if "=" not in c:
@@ -277,7 +313,7 @@ def tables(args):
         label, path = c.split("=", 1)
         with open(os.path.expanduser(path)) as f:
             extra += [(label, l.rstrip("\n").split("\t")) for l in f if l.strip()]
-    ci, entries = matrices()
+    ci, entries, twice = matrices()
     decl = declared()
     v10 = v10_table()
     order = sh("bash", os.path.join(KANI, "run.sh"), "list").split()
@@ -299,10 +335,8 @@ def tables(args):
         return "not run"
 
     def est(j):
-        """The estimate of a job: a running RUN's schedule, else run-local.py's (peak and basis)."""
-        for label, sched in reversed(list(listed.items())):
-            if j["name"] in sched:
-                return "est. %.1f GB (%s's schedule)" % (sched[j["name"]].get("peak") or 0.0, label)
+        """The estimate of a job (peak and basis): run-local.py's from the RUNs' results, or a RUN's
+        schedule where it had a better basis than v1.0.0's (above)."""
         basis = {"v1.0.0": "v1.0.0 x1.25", "harnesses": "its harnesses", "measured": "measured"}.get(
             j.get("basis"), j.get("basis") or "?")
         return "est. %.1f GB (%s)" % (j.get("peak") or 0.0, basis)
@@ -331,11 +365,10 @@ def tables(args):
                 if len(c) == 3:
                     cover_rows.setdefault(c[0], {}).setdefault(c[1], set()).add((c[2], h))
         elif h in W7:
-            s, gb, cl, cov, label = W7[h]
+            s, gb, tree, cl, cov, label = W7[h]
             h_stats["w7"] += 1
-            tree = "%.1f" % gb if label.startswith("probe") else "-"
             h_rows.append("| `%s` | ok | %d | %.1f | %s | %.1f | %s | W7 %s | %s | %s |"
-                          % (h, s, gb, tree, cl, cov, label, where, old))
+                          % (h, s, gb, fmt_gb(tree), cl, cov, label, where, old))
         else:
             h_stats["pending"] += 1
             h_rows.append("| `%s` | %s | - | - | - | - | - | %s | %s | %s |" % (h, pending(h), est(j), where, old))
@@ -427,9 +460,13 @@ def tables(args):
             unsat = "; ".join('"%s"' % c.replace("|", "\\|") for c in uns)
         else:
             rest = [h for h in hs if h not in meas and h not in w7h]
-            unsat = "%d in these logs (%s: %s)" % (
-                len(uns), "not measured here" if args.final else "pending",
-                ", ".join("`%s`" % h for h in rest) if len(rest) <= 3 else "%d harnesses" % len(rest))
+            if not rest:
+                # Every harness read, some only by W7, whose covers.tsv was not given.
+                unsat = "%d in these logs (W7's covers.tsv not given: `--covers`)" % len(uns)
+            else:
+                unsat = "%d in these logs (%s: %s)" % (
+                    len(uns), "not measured here" if args.final else "pending",
+                    ", ".join("`%s`" % h for h in rest) if len(rest) <= 3 else "%d harnesses" % len(rest))
         c_rows.append("| `%s` | %s | %s | %s | %s |"
                       % (f, len(covs) if covs else "-", len(sat) if covs else "-", unsat, state))
     chdr = ["| Family | Covers (in the logs read) | SATISFIED | Not satisfied | Harnesses read |",
@@ -464,13 +501,34 @@ def tables(args):
     m_other = [j for j in m_rest if not running(j["name"]) and j["patch"] not in decl
                and ci.get(j["name"]) != "kani-mutants"]
 
-    over = [x for x in list(order) + [j["name"] for j in mj]
-            if x in got and ci.get(x) in ("kani", "kani-mutants") and peak_gb(got[x]) > IN_MEMORY_GB]
+    every = list(order) + [j["name"] for j in mj]
+    hosted_got = [x for x in every if x in got and ci.get(x) in ("kani", "kani-mutants")]
+    over = [x for x in hosted_got if peak_gb(got[x]) > IN_MEMORY_GB]
+    # Placement: every job in exactly one matrix, every matrix name a job.
+    unplaced = [x for x in every if x not in ci]
+    stale = sorted(x for x in ci if x not in set(every))
+    split_bad = (["`%s` in `%s` peaked %d GB" % (x, ci[x], peak_gb(got[x])) for x in over]
+                 + ["`%s` is in no matrix" % x for x in unplaced]
+                 + ["`%s` is in a matrix but not a job at `%s`" % (x, commit[:7]) for x in stale]
+                 + ["`%s` is listed twice in the matrices" % x for x in twice])
 
     def nums(parts):
         return "; ".join(p for p in parts if p)
 
+    if bad:
+        verdict = "not verified: a job failed (the Failures line)"
+    elif not args.final:
+        verdict = "open: these tables are not final (written without `--final`%s)" % (
+            "; %d harnesses still running or queued" % len(h_run) if h_run else "")
+    elif h_other:
+        verdict = "not verified: %d harnesses not run (%s)" % (len(h_other), ", ".join("`%s`" % h for h in h_other))
+    else:
+        verdict = ("verified within the bounds, provided CI's `kani` and `kani-record` jobs pass on the commit: no "
+                   "failure, and every harness verified on this machine (%d), by W7 on the same Kani harness code "
+                   "(%d) or left to CI's hosted `kani` job (%d)" % (len(h_ok), len(h_w7), len(h_hosted)))
     lines = [
+        "**Verdict** (the Status rule; the Kani half of a declared mutant's verdict is a gap, not a "
+        "failure): %s." % verdict,
         "**Harnesses** (%d, `run.sh list` at `%s`): %s." % (n, commit[:7], nums([
             "%d verified as required on this machine (%s)" % (len(h_ok), by(h_ok)) if h_ok else
             "none verified in the runs",
@@ -498,10 +556,12 @@ def tables(args):
                                                   len(entries.get(c, []))) if c in ("kani", "kani-large") else
              "`%s` %d mutants" % (c, len(entries.get(c, []))))
             for c in ("kani", "kani-large", "kani-mutants", "kani-mutants-large")),
-        "**Split check** (a job measured here, peak the larger of CBMC's and the tree's, rounded up, against "
-        "the 13 GB line): %s." % (
-            "; ".join("`%s` in `%s` peaked %d GB" % (x, ci[x], peak_gb(got[x])) for x in over) if over else
-            "every one in `kani` or `kani-mutants` peaked at 13 GB or less"),
+        "**Split check** (each job in one matrix; a job measured here, peak the larger of CBMC's and the tree's, "
+        "rounded up, against the 13 GB line): %s." % (
+            "; ".join(split_bad) if split_bad else
+            "every job of `run.sh list` and `mutants/*.patch` is in exactly one matrix and every matrix name is "
+            "one of them; the %d measured here that are in `kani` or `kani-mutants` peaked at 13 GB or less"
+            % len(hosted_got)),
         "**Failures**: %s." % ("none: every harness measured here as required and every mutant run here as "
                                "expected" if not bad else "; ".join(h_stats["bad"] + m_stats["bad"])),
     ]
