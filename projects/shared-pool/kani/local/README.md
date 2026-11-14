@@ -27,11 +27,16 @@ The split is in `.github/workflows/shared-pool.yml`:
 | `not-run.tsv` | by hand, before `record.py` | Optional: `kani-mutants-large` mutants that no run finished, one `mutant<TAB>reason` line each under that header (the mutant's full patch name; a harness cannot be declared). They are recorded as not run: the record has no Kani result for them, and CI's `mutants` job still checks their plain mode. `record.py` refuses one that a run finished, and an undeclared large mutant that no run finished; the digest covers the file; the check prints a warning for each, every time, and the RESULTS.md table lists them. |
 | `run-local.py` | (source) | Runs the jobs on this machine and, with `--record`, records them; with `--all`, measures every harness and mutant. |
 | `record.py` | (source) | Assembles the record of the large jobs from one or more runs (measurements or a record's run) and writes the three files above, or prints the record's Markdown (`table`). |
+| `results-tables.py` | (source) | Writes `../RESULTS.md`'s measured tables (the summary, "Kani results", "Mutants" and "Covers" blocks) from run directories: every harness and mutant, each job from the latest run that passed it, else W7's numbers, else the hosted CI job's or not run, with an estimate. It does not touch the local-record block. |
 
 `kani/RESULTS.md` holds the record's tables between
 `<!-- kani-local-record: begin ... -->` and `<!-- kani-local-record: end -->`.
 `record.py` rewrites that block. The CI check fails if the block is
-missing or is not `record.py table`.
+missing or is not `record.py table`. The measured tables of every job
+are between `<!-- kani-results-<name>: begin ... -->` and
+`<!-- kani-results-<name>: end -->` (`summary`, `harnesses`, `mutants`,
+`covers`), and `results-tables.py` rewrites those; CI does not check
+them.
 
 ## The fingerprint
 
@@ -113,6 +118,17 @@ can change a verdict (below).
     # The record's Markdown (RESULTS.md's block):
     projects/shared-pool/kani/local/record.py table
 
+    # RESULTS.md's measured tables from the runs, each named as in the
+    # tables' Run column (later runs win for a job two passed; a failed
+    # result never replaces a pass). Without --write it prints them;
+    # --final once the runs are over (a job no run measured and no hosted
+    # matrix holds is "not run", not "pending", and the Verdict line is
+    # final); --covers LABEL=FILE adds a run.sh covers.tsv to the cover
+    # table (v1.1.0's add W7's four: "W7 ref", "W7 P3", "W7 P4" and
+    # "W7 Xval"); it reads git, run.sh list and the matrices only, in
+    # about 2 s:
+    projects/shared-pool/kani/local/results-tables.py --write [--final] [--covers LABEL=FILE ...] "run 1=DIR" "run 3=DIR"
+
     # What CI runs:
     tools/scripts/check-kani-record.py
     tools/scripts/test-check-kani-record.sh
@@ -159,7 +175,9 @@ stopped early. Each job comes from the latest run (by `env.txt`'s
 `started`) that finished it (a row in `results.tsv`; a job a stopped run
 was still running has none) and passed it (exit 0, and `ok` or as its
 patch expects): a failed result never replaces a passed one, as in
-`results-tables.py`'s tables. `provenance.txt` names every run (`runN`),
+`results-tables.py`'s tables. `provenance.txt` names every run (`runN`,
+numbered by start time among the runs given, so v1.1.0's runs 1 and 3 of
+`../RESULTS.md` are its `run1` and `run2`),
 which jobs each gave (`runN.recorded`) and every result not taken
 (`superseded.<job>`: an earlier result a later run's replaced, or a later
 one that did not pass). A job's `limit_s` is the `KANI_TIMEOUT` it ran
@@ -226,12 +244,50 @@ harness and mutant, made before a record when the Kani layer changes
   jobs: each one's process group and every process in its tree, listed
   first, so that a process in a group of its own is killed too. SIGKILL
   of `run-local.py` leaves the jobs running and the lock held.
+- Every peak is resident memory, `ps`'s RSS (below: it is not the
+  footprint).
 - It is not a record by itself. `--record` is refused, the output is
   outside the repository (default
   `~/shared-pool-kani-measure/all-<commit>-<time>`), and `env.txt` says
   `mode measurement`. `record.py` takes the large matrices' jobs from one
   or more measurements (above), and `provenance.txt` says the record was
   assembled from them.
+
+### Resident memory is not the footprint
+
+Every peak in the record, in `../RESULTS.md` and in the matrices is
+resident memory: `run-local.py` samples `ps`'s RSS of each job's CBMC and
+of its whole process tree every 3 s (`cbmc_peak_gb`, `tree_peak_gb`), and
+`run.sh`'s `KANI_MAX_GB` cap compares the tree's RSS too. Under memory
+pressure macOS compresses pages, and RSS leaves the compressed ones out,
+so it can understate a job's footprint by a lot. During run 3 at v1.1.0, a
+side sampler of `top`'s MEM column (the physical footprint; not part of
+the record or of the repository; it started at 18:28Z and missed about
+the first 16 minutes of `h_bmc_from_init_po`) saw:
+
+| Job | Run 3 recorded (RSS) | Footprint (`top`) |
+|---|---|---|
+| `h_bmc_from_init_po` | 37.3 GB | 63 GB |
+| `h_full_256` | 39.2 GB | 72 GB, on the 64 GB machine |
+| `h_step_observe_inv_3` | 10.3 GB | 15 GB, while `h_full_256` ran beside it |
+
+So:
+
+- The 13 GB split and each entry's `gb` are RSS peaks. The hosted
+  runner's 2.6 GB to spare and its swap file are the margin for the
+  difference, and CI's `kani` job, which runs every hosted harness when a
+  change reaches the Kani layer, is the check that a hosted harness fits:
+  one that does not fit fails there, it is not skipped.
+- `KANI_MAX_GB` (40) did not stop `h_full_256` at a 72 GB footprint,
+  because its RSS stayed at 39.2 GB.
+- The memory budget (`--budget-gb`) counts RSS (a job's estimate or its
+  sampled tree peak), so jobs that fit the budget together can exceed the
+  machine's memory. macOS then compresses and swaps, and the jobs can slow
+  down; their times are with a neighbour, as `../RESULTS.md` says.
+- Linux does not compress pages by default, so a Linux runner may need
+  nearer the footprint than the RSS. A `KANI_RUNNER` sized at 1.25 times
+  the largest `gb` (CI, below) is a rule from RSS peaks; its first
+  `kani-large` run shows whether it is enough.
 
 Commands:
 
@@ -282,8 +338,10 @@ attested by whoever ran and committed it, as the measurements in
 The `covers` job counts the recorded harnesses with the groups' harnesses
 (all of `run.sh list`) and checks the recorded covers with the groups' covers.
 
-When `KANI_RUNNER` names a runner with enough memory (49 GB, 1.25 times
-`h_wedge`'s peak), other than `ubuntu-latest`, and the run is not routed
+When `KANI_RUNNER` names a runner with enough memory (at least 1.25
+times the largest `gb` of the `kani-large` and `kani-mutants-large`
+entries, each a measured RSS peak rounded up; strategy.md section 14
+gives the number; v1.0.0's was 49 GB), other than `ubuntu-latest`, and the run is not routed
 to `ubuntu-latest`, the pin job's `large` output is true. Then
 `kani-large` runs there when the change reaches the Kani layer, and
 `kani-mutants-large` on a manual run with `mutants`. A hosted
@@ -308,8 +366,10 @@ alone. When `kani-large` runs, `covers` uses the groups' covers alone.
   v1.1.0 deadline are in `not-run.tsv`, recorded as not run at v1.1.0;
   CI's `mutants` job still checks their plain mode.
 - `KANI_MAX_GB` is `run.sh`'s default, 40 GB, as in the measurements in
-  `../RESULTS.md`. `h_wedge` peaked at 39.0 GB there, so a run where it
-  needs 1 GB more stops it (OUT-OF-MEMORY, not ok) and is not recorded.
+  `../RESULTS.md`. `h_wedge` peaked at 39.0 GB at v1.0.0 (32.6 GB in W7's
+  v1.1.0 probe) and `h_full_256` at 39.2 GB in run 3, so a run where one
+  of them needs 1 GB more resident memory stops it (OUT-OF-MEMORY, not
+  ok), and it is not recorded.
 - v1.0.0's run at `89f99d6` was made by `sched.py`, the prototype of
   `run-local.py`: the same jobs, lanes and sampling, but without the
   environment checks. Its scheduler's environment had no `KANI*`, `RUST*`
