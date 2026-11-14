@@ -563,7 +563,8 @@ def table(d):
     s.append("Local record (`kani/local/`, %d harnesses and %d mutants): commit `%s`, Kani inputs fingerprint "
              "`%s` (CI recomputes it, `tools/scripts/check-kani-record.py`); Kani %s, CBMC %s; %s; %s to %s, %s. "
              "Time is wall clock per harness including compilation (a mutant: its whole run, plain mode "
-             "included); peak is CBMC's resident memory, sampled every 3 s; limit is the job's KANI_TIMEOUT."
+             "included); peak is CBMC's resident memory, sampled every 3 s (it can understate the footprint: "
+             "kani/local/README.md, Resident memory is not the footprint); limit is the job's KANI_TIMEOUT."
              % (len(hs), len(ms), prov["commit"][:7], prov["fingerprint"][:12],
                 inputs.get("tools/versions.env:KANI"), inputs.get("tools/versions.env:CBMC"), prov["host"],
                 prov["started"], prov["finished"], prov["parallel"]))

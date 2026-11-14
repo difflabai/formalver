@@ -207,7 +207,8 @@ The runs (the Run column):
   lower are left to CI's hosted `kani` job. Then the large mutants it
   could reach (21, 45, 32, 33, 40, 37, 36, 42, 35, 44, 41, 20, in that
   order); 3 lanes, 48 GB budget; started 18:12 UTC, with run 1's results
-  as estimates (env.txt `estimates-from`). Its `--only` list is in
+  plus an estimate for `h_full_256` (1,500 s, 30 GB) as estimates (env.txt
+  `estimates-from`). Its `--only` list is in
   `env.txt`, its schedule `jobs.json`, its end `progress.log`. (Run 2 is
   not used: run 3 superseded it.)
 - **W7** (earlier, one job at a time): the probes at `69cca54` and `run.sh
@@ -216,7 +217,9 @@ The runs (the Run column):
 
 Columns: Time is `run.sh`'s per-harness seconds (compilation included);
 Peak is CBMC's resident memory, Tree the job's whole process tree (both
-sampled every 3 s; W7's probes recorded both, its `run.sh ref` rows
+sampled every 3 s; resident memory understates a job's footprint when
+macOS compresses its pages: kani/local/README.md, "Resident memory is
+not the footprint"; W7's probes recorded both, its `run.sh ref` rows
 CBMC's only); Clauses
 the last CNF CBMC hands to CaDiCaL; Covers the family's covers this
 harness satisfied (a family's covers live in its `_cov` part or in the
