@@ -485,18 +485,18 @@ jobs:
         # the group's slowest hosted time (CI run 43618869922's, else 2.5
         # times the local time), at least 1800 s; the group's harnesses times
         # it fit 330 of the job's 360 minutes. Peaks and local times: the
-        # local measurement (19 of them), else W7's, else v1.0.0's
+        # local measurement (26 of them), else W7's, else v1.0.0's
         # kani/RESULTS.md (peak times 1.25). These groups and kani-large's, or
         # the local record's harnesses, are every harness of kani/run.sh once
         # (tools/scripts/check-kani-record.py, the covers job).
         include:
-          - { group: "h_init_inv h_init_inv_2 h_best h_wedge_healthy h_canary h_version_cap_dispatch h_version_cap_ack", gb: 13, timeout: 1800 }
+          - { group: "h_init_inv h_init_inv_2 h_best h_canary h_version_cap_dispatch h_version_cap_ack", gb: 13, timeout: 1800 }
           - { group: "h_version_cap_cancel h_version_cap_pause h_version_cap_observe h_version_max_ack h_version_max_cancel h_version_max_settle", gb: 12, timeout: 1800 }
           - { group: "h_wf_dispatch h_wf_ack h_wf_cancel h_step_dispatch_tx h_step_dispatch_post h_step_dispatch_inv", gb: 13, timeout: 1800 }
-          - { group: "h_step_dispatch_cov h_step_ack_tx h_step_ack_post h_step_ack_inv h_step_ack_cov h_step_cancel_tx h_step_cancel_cov h_step_pause_tx", gb: 12, timeout: 1800 }
-          - { group: "h_step_pause_post h_step_pause_inv h_step_pause_cov h_step_observe_tx h_step_observe_inv h_step_observe_cov h_step_dispatch_inv_0 h_step_dispatch_inv_1", gb: 13, timeout: 1800 }
-          - { group: "h_step_ack_inv_0 h_step_ack_inv_1 h_step_cancel_inv_0 h_step_cancel_inv_1 h_step_settle_inv_0 h_step_pause_inv_0 h_step_pause_inv_1 h_step_observe_inv_0", gb: 11, timeout: 1800 }
-          - { group: "h_step_observe_inv_1 h_step_observe_inv_3 h_ref_dispatch h_ref_ack h_ref_cancel h_ref_pause h_ref_observe", gb: 12, timeout: 1980 }
+          - { group: "h_step_dispatch_cov h_step_ack_tx h_step_ack_post h_step_ack_inv h_step_ack_cov h_step_cancel_tx h_step_pause_tx h_step_pause_post", gb: 10, timeout: 1800 }
+          - { group: "h_step_pause_inv h_step_pause_cov h_step_observe_tx h_step_observe_inv h_step_observe_cov h_step_dispatch_inv_0 h_step_dispatch_inv_1 h_step_ack_inv_0", gb: 13, timeout: 1800 }
+          - { group: "h_step_ack_inv_1 h_step_ack_inv_3 h_step_cancel_inv_0 h_step_cancel_inv_1 h_step_settle_inv_0 h_step_pause_inv_0 h_step_pause_inv_1 h_step_pause_inv_3", gb: 13, timeout: 1800 }
+          - { group: "h_step_observe_inv_0 h_step_observe_inv_1 h_step_observe_inv_3 h_ref_dispatch h_ref_ack h_ref_cancel h_ref_pause h_ref_observe", gb: 12, timeout: 1980 }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -638,33 +638,27 @@ jobs:
         # kani-record; raising one is fine). These are the local record's
         # harnesses (check-kani-record.py), and kani/local/run-local.py
         # --record runs them, with these timeouts, from this list. Measured
-        # locally: 28 of the 48; not yet (sized from estimates; the record
-        # needs a run of each): h_init h_validate h_energy h_energy_max
-        # h_wedge h_slot_cycle_0 h_slot_cycle_2 h_bmc_from_init_s_submit
-        # h_bmc_from_init_s_dispatch h_bmc_from_init_s_ack
-        # h_bmc_from_init_s_settle h_bmc_from_init_s_observe h_step_submit_inv
-        # h_step_submit_cov h_step_settle_post h_step_settle_cov
-        # h_step_submit_inv_0 h_step_dispatch_inv_3 h_step_ack_inv_3
-        # h_step_pause_inv_3.
+        # locally: 47 of the 48; not yet (sized from estimates; the record
+        # needs a run of each): h_energy_max.
         include:
-          - { group: "h_init h_validate h_energy", gb: 33, timeout: 2400 }
+          - { group: "h_init h_validate h_energy", gb: 37, timeout: 2580 }
           - { group: "h_energy_exact h_energy_max", gb: 40, timeout: 5040 }
           - { group: "h_preview h_preview_post", gb: 30, timeout: 6000 }
-          - { group: "h_live_all", gb: 19, timeout: 7200 }
-          - { group: "h_bmc_from_init_po h_slot_cycle_0 h_slot_cycle_2", gb: 38, timeout: 6120 }
-          - { group: "h_full_255 h_full_256", gb: 40, timeout: 4500 }
+          - { group: "h_live_all h_wedge_healthy", gb: 19, timeout: 7200 }
+          - { group: "h_bmc_from_init_po h_slot_cycle_0", gb: 38, timeout: 6120 }
+          - { group: "h_slot_cycle_2 h_full_255 h_full_256", gb: 40, timeout: 4500 }
           - { group: "h_full_256_prune h_version_cap_submit", gb: 21, timeout: 7200 }
           - { group: "h_version_cap_settle h_wf_submit", gb: 21, timeout: 7200 }
-          - { group: "h_wf_settle h_bmc_from_init_s_submit", gb: 37, timeout: 7200 }
-          - { group: "h_bmc_from_init_s_dispatch h_bmc_from_init_s_ack h_bmc_from_init_s_cancel h_bmc_from_init_s_settle h_bmc_from_init_s_pause h_bmc_from_init_s_observe h_step_submit_tx h_step_submit_post", gb: 23, timeout: 2340 }
-          - { group: "h_step_submit_inv h_step_submit_cov h_step_cancel_post h_step_cancel_inv h_step_settle_tx", gb: 30, timeout: 3360 }
-          - { group: "h_step_settle_post h_step_settle_inv h_step_settle_cov h_step_observe_post h_step_submit_inv_0 h_step_submit_inv_1", gb: 26, timeout: 3060 }
+          - { group: "h_wf_settle h_bmc_from_init_s_submit", gb: 40, timeout: 7200 }
+          - { group: "h_bmc_from_init_s_dispatch h_bmc_from_init_s_ack h_bmc_from_init_s_cancel h_bmc_from_init_s_settle h_bmc_from_init_s_pause h_bmc_from_init_s_observe h_step_submit_tx", gb: 22, timeout: 2340 }
+          - { group: "h_step_submit_post h_step_submit_inv h_step_submit_cov h_step_cancel_post h_step_cancel_inv", gb: 25, timeout: 3360 }
+          - { group: "h_step_cancel_cov h_step_settle_tx h_step_settle_post h_step_settle_inv h_step_settle_cov h_step_observe_post", gb: 21, timeout: 3060 }
+          - { group: "h_step_submit_inv_0 h_step_submit_inv_1", gb: 26, timeout: 2160 }
           - { group: "h_step_submit_inv_3 h_step_dispatch_inv_3", gb: 27, timeout: 7200 }
-          - { group: "h_step_ack_inv_3 h_step_cancel_inv_3", gb: 21, timeout: 7200 }
-          - { group: "h_step_settle_inv_1 h_step_settle_inv_3", gb: 23, timeout: 8460 }
-          - { group: "h_step_pause_inv_3 h_ref_submit", gb: 16, timeout: 7200 }
+          - { group: "h_step_cancel_inv_3 h_step_settle_inv_1", gb: 21, timeout: 7200 }
+          - { group: "h_step_settle_inv_3 h_ref_submit", gb: 23, timeout: 8460 }
           - { group: "h_ref_settle", gb: 15, timeout: 1800 }
-          - { group: "h_wedge", gb: 33, timeout: 1920 }
+          - { group: "h_wedge", gb: 32, timeout: 2220 }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -1038,8 +1032,8 @@ jobs:
         # declares not run in kani/local/not-run.tsv, for each of which
         # kani-record warns and the mutants job still checks the plain-mode
         # kill (check-kani-record.py); kani/local/run-local.py --record runs
-        # this list. Measured locally: 0 of the 28; not: 01 03 05 06 10 11 12
-        # 15 16 18 19 20 21 23 25 28 29 30 32 33 35 36 37 40 41 42 44 45.
+        # this list. Measured locally: 1 of the 28; not: 01 03 05 06 10 11 12
+        # 15 16 18 19 21 23 25 28 29 30 32 33 35 36 37 40 41 42 44 45.
         include:
           - { mutant: "01", gb: 20, timeout: 2340 }
           - { mutant: "03", gb: 20, timeout: 2340 }
@@ -1059,11 +1053,11 @@ jobs:
           - { mutant: "28", gb: 20, timeout: 2340 }
           - { mutant: "29", gb: 14, timeout: 1800 }
           - { mutant: "30", gb: 28, timeout: 3240 }
-          - { mutant: "32", gb: 30, timeout: 3360 }
-          - { mutant: "33", gb: 30, timeout: 3360 }
+          - { mutant: "32", gb: 25, timeout: 3360 }
+          - { mutant: "33", gb: 25, timeout: 3360 }
           - { mutant: "35", gb: 18, timeout: 7200 }
           - { mutant: "36", gb: 21, timeout: 7200 }
-          - { mutant: "37", gb: 33, timeout: 2400 }
+          - { mutant: "37", gb: 37, timeout: 2580 }
           - { mutant: "40", gb: 21, timeout: 3060 }
           - { mutant: "41", gb: 16, timeout: 7200 }
           - { mutant: "42", gb: 21, timeout: 7200 }
