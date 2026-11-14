@@ -374,6 +374,34 @@ def mutant_estimate(leg, survive, hest):
             "%s [%s] + %d s plain mode and build" % (what, ", ".join(k[2] for k in known), MUTANT_OVERHEAD))
 
 
+def preload(jobs, hest, path):
+    """Take the estimates of the harnesses an earlier --all run passed from its results.tsv (path).
+
+    Its secs and tree peak replace the job's estimate (not its limit), and
+    the mutants are re-estimated from them, as the main loop does for a
+    harness measured in this run. Returns how many harnesses it covered.
+    """
+    byname, n = {j["name"]: j for j in jobs}, 0
+    with open(path) as f:
+        for line in f:
+            r = line.rstrip("\n").split("\t")
+            if len(r) != 11 or r[1] != "harness" or r[0] not in byname or r[5] != "0":
+                continue
+            j = byname[r[0]]
+            if not passed(j, r[6]):
+                continue
+            secs, peak = int(float(r[4])), float(r[7])
+            j["est"], j["peak"], j["basis"] = secs, peak, "measured"
+            j["source"] = "%s: %d s, %.1f GB" % (os.path.basename(os.path.dirname(os.path.abspath(path))), secs, peak)
+            hest[j["name"]] = (secs, peak, "measured")
+            n += 1
+    for m in jobs:
+        if m["kind"] == "mutant" and m["basis"] != "W7":
+            m["est"], m["peak"], m["basis"], m["source"] = mutant_estimate(m["leg"], m["survive"], hest)
+    jobs.sort(key=all_order)
+    return n
+
+
 def only_jobs(jobs, only):
     """jobs restricted to only's comma-separated names (a harness, mutant-NN, NN or a patch name), or an error."""
     want, bad = set(), []
@@ -573,10 +601,13 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--only")
+    ap.add_argument("--estimates-from", metavar="RESULTS_TSV")
     a = ap.parse_args()
     if a.all and a.record:
         ap.error("--all is a measurement, not a record: --record is refused (record the large jobs with "
                  "run-local.py --record once the matrices are re-split from the measurement)")
+    if a.estimates_from is not None and not a.all:
+        ap.error("--estimates-from needs --all")
     if a.only is not None and not a.all:
         ap.error("--only needs --all (a record runs every job of kani-large and kani-mutants-large)")
 
@@ -589,6 +620,7 @@ def main():
     rust_v = re.search(r"^RUST_TOOLCHAIN=(\S+)", versions, re.M).group(1)
     if a.all:
         jobs, hest = jobs_all(commit)
+        preloaded = preload(jobs, hest, a.estimates_from) if a.estimates_from else 0
         if a.only is not None:
             jobs, bad = only_jobs(jobs, a.only)
             if jobs is None:
@@ -734,6 +766,10 @@ def main():
                        if a.only is not None else "every harness of run.sh list and every mutant",
                        fp, LOCK, waited, V10_RESULTS[0][:12] + ":" + V10_RESULTS[1], V10_PEAK_SCALE,
                        MUTANT_OVERHEAD, MAX_GB, UNKNOWN_SECS))
+        if a.estimates_from:
+            with open(os.path.join(out, "env.txt"), "a") as f:
+                f.write("estimates-from %s (%d harnesses measured there come first)\n"
+                        % (os.path.abspath(a.estimates_from), preloaded))
         with open(os.path.join(out, "estimates.tsv"), "w") as f:
             f.write("job\tkind\test_peak_gb\test_secs\tlimit_s\tsource\n")
             for j in jobs:
