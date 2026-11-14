@@ -377,7 +377,7 @@ def mutant_estimate(leg, survive, hest):
 def preload(jobs, hest, path):
     """Take the estimates of the harnesses an earlier --all run passed from its results.tsv (path).
 
-    Its secs and tree peak replace the job's estimate (not its limit), and
+    Its secs and tree peak replace the job's estimate (the limit only rises), and
     the mutants are re-estimated from them, as the main loop does for a
     harness measured in this run. Returns how many harnesses it covered.
     """
@@ -392,6 +392,8 @@ def preload(jobs, hest, path):
                 continue
             secs, peak = int(float(r[4])), float(r[7])
             j["est"], j["peak"], j["basis"] = secs, peak, "measured"
+            # A measured time can be well above the estimate the limit came from.
+            j["timeout"] = max(j["timeout"], limit(secs, LIMIT_MIN))
             j["source"] = "%s: %d s, %.1f GB" % (os.path.basename(os.path.dirname(os.path.abspath(path))), secs, peak)
             hest[j["name"]] = (secs, peak, "measured")
             n += 1
