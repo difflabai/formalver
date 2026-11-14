@@ -21,11 +21,15 @@ instead of re-running the large part:
         clone without it skips this);
       - every recorded harness is ok and every recorded mutant as its patch
         expects (killed/killed/killed; survive/survived/survived for a
-        `# must-survive` patch), its results and covers unedited (digest);
+        `# must-survive` patch), its results, covers and not-run.tsv
+        unedited (digest);
       - the recorded harnesses plus the kani job's groups are `run.sh list`,
         each exactly once, and the kani-large groups are the recorded
         harnesses; the same for mutants/*.patch with the recorded mutants,
-        kani-mutants and kani-mutants-large;
+        kani-mutants and kani-mutants-large, except that a
+        kani-mutants-large mutant may instead be declared not run in the
+        record's not-run.tsv (mutant<TAB>reason; record.py refuses one
+        that a run finished): each such one is a warning, never hidden;
       - no kani-large / kani-mutants-large entry's timeout is below the
         limit_s its recorded run used (a higher one is fine; a warning
         under the matching --stale-ok flag, as then that job runs);
@@ -114,6 +118,10 @@ IN_MEMORY_GB = 13
 JOBS_COLUMNS = ["kind", "name", "result", "seconds", "job_seconds", "cbmc_peak_gb",
                 "tree_peak_gb", "limit_s", "covers", "kani_harnesses", "started_utc"]
 COVERS_COLUMNS = ["family", "cover", "status", "harness"]
+# kani-mutants-large mutants that no local run finished, each with its
+# reason (record.py checks that none is in a run); in the digest when present.
+NOT_RUN = "not-run.tsv"
+NOT_RUN_COLUMNS = ["mutant", "reason"]
 BEGIN = "<!-- kani-local-record: begin"
 END = "<!-- kani-local-record: end -->"
 RERUN = ("re-run the local Kani record: projects/shared-pool/kani/local/run-local.py --record "
@@ -256,7 +264,7 @@ def read_tsv(path, columns):
 
 
 def read_record(d=None):
-    """provenance {key: value}, inputs [(name, value)], jobs, covers."""
+    """provenance {key: value}, inputs [(name, value)], jobs, covers, not run [{mutant, reason}]."""
     d = d or RECORD
     prov_path = os.path.join(d, "provenance.txt")
     if not os.path.exists(prov_path):
@@ -276,7 +284,15 @@ def read_record(d=None):
                 raise Fail("%s:%d: want key<TAB>value or input<TAB>name<TAB>value" % (prov_path, n))
     jobs = read_tsv(os.path.join(d, "jobs.tsv"), JOBS_COLUMNS)
     covers = read_tsv(os.path.join(d, "covers.tsv"), COVERS_COLUMNS)
-    return prov, inputs, jobs, covers
+    not_run = read_tsv(os.path.join(d, NOT_RUN), NOT_RUN_COLUMNS) if os.path.exists(os.path.join(d, NOT_RUN)) else []
+    return prov, inputs, jobs, covers, not_run
+
+
+def record_digest(d=None):
+    """sha256 of jobs.tsv, covers.tsv and, when there is one, not-run.tsv (record.py's digest)."""
+    d = d or RECORD
+    return digest_files(*[os.path.join(d, f) for f in ("jobs.tsv", "covers.tsv", NOT_RUN)
+                          if f != NOT_RUN or os.path.exists(os.path.join(d, f))])
 
 
 def harness_list():
@@ -311,17 +327,18 @@ def words(xs):
 
 def check(stale_ok_harnesses, stale_ok_mutants):
     errs, warns = [], []
-    prov, inputs, jobs, covers = read_record()
+    prov, inputs, jobs, covers, not_run = read_record()
     rec_h = [j["name"] for j in jobs if j["kind"] == "harness"]
     rec_m = [j["name"] for j in jobs if j["kind"] == "mutant"]
+    decl_m = [n["mutant"] for n in not_run]
 
     # The record is what record.py wrote: its inputs hash to its
     # fingerprint, its results and covers to its digest.
     if prov.get("fingerprint") != digest_lines(inputs):
         errs.append("provenance.txt: the fingerprint is not the hash of its input lines (edited by hand?): "
                     "write the record with kani/local/record.py")
-    if prov.get("digest") != digest_files(os.path.join(RECORD, "jobs.tsv"), os.path.join(RECORD, "covers.tsv")):
-        errs.append("jobs.tsv or covers.tsv is not what record.py wrote (digest in provenance.txt): "
+    if prov.get("digest") != record_digest():
+        errs.append("jobs.tsv, covers.tsv or not-run.tsv is not what record.py wrote (digest in provenance.txt): "
                     "write the record with kani/local/record.py")
     # ... and its fingerprint is its commit's, where this clone has that
     # commit (a shallow CI checkout may not: skipped).
@@ -392,6 +409,12 @@ def check(stale_ok_harnesses, stale_ok_mutants):
     for c in covers:
         if c["harness"] not in rec_h:
             errs.append("covers.tsv: a cover of %s, which is not a recorded harness" % c["harness"])
+    for n in not_run:
+        if n["mutant"] not in patches:
+            errs.append("%s: %s is not a mutants/*.patch (only a kani-mutants-large mutant can be declared not run)"
+                        % (NOT_RUN, n["mutant"]))
+        if not n["reason"].strip():
+            errs.append("%s: %s has no reason" % (NOT_RUN, n["mutant"]))
 
     # Harnesses: the kani groups and the record split run.sh list.
     wf = matrices()
@@ -429,18 +452,29 @@ def check(stale_ok_harnesses, stale_ok_mutants):
         return out
     ci_e, large_e = resolve("kani-mutants"), resolve("kani-mutants-large")
     ci_m, large_m = [p for _, ms in ci_e for p in ms], [p for _, ms in large_e for p in ms]
-    for what, xs in (("in kani-mutants twice", ci_m), ("recorded twice", rec_m), ("in kani-mutants-large twice", large_m)):
+    for what, xs in (("in kani-mutants twice", ci_m), ("recorded twice", rec_m), ("in kani-mutants-large twice", large_m),
+                     ("declared not run twice", decl_m)):
         if dups(xs):
             errs.append("mutants %s: %s" % (what, words(dups(xs))))
     both = set(ci_m) & set(rec_m)
-    missing = set(patches) - set(ci_m) - set(rec_m)
+    missing = set(patches) - set(ci_m) - set(rec_m) - set(decl_m)
     if both:
         errs.append("mutants in kani-mutants and in the local record: %s" % words(both))
+    if set(decl_m) & set(rec_m):
+        errs.append("mutants declared not run (%s) and in the local record: %s" % (NOT_RUN, words(set(decl_m) & set(rec_m))))
+    if set(decl_m) & set(ci_m):
+        errs.append("mutants declared not run (%s) and in kani-mutants: %s" % (NOT_RUN, words(set(decl_m) & set(ci_m))))
     if missing:
         errs.append("mutants/*.patch in neither kani-mutants nor the local record: %s" % words(missing))
-    if set(large_m) != set(rec_m):
-        errs.append("kani-mutants-large must be the recorded mutants: only in kani-mutants-large: %s; only recorded: %s"
-                    % (words(set(large_m) - set(rec_m)) or "-", words(set(rec_m) - set(large_m)) or "-"))
+    if set(large_m) != set(rec_m) | set(decl_m):
+        errs.append("kani-mutants-large must be the recorded mutants and those declared not run (%s): only in "
+                    "kani-mutants-large: %s; only recorded or declared: %s"
+                    % (NOT_RUN, words(set(large_m) - set(rec_m) - set(decl_m)) or "-",
+                       words((set(rec_m) | set(decl_m)) - set(large_m)) or "-"))
+    # Declared not run: loud, every time.
+    for n in not_run:
+        warns.append("kani-mutants-large mutant %s was NOT RUN locally (declared in kani/local/%s: %s): the local "
+                     "record does not show its Kani leg" % (n["mutant"], NOT_RUN, n["reason"]))
 
     # Limits: the record shows that a large job passes within the limit_s
     # it ran under (its matrix timeout then), so within any timeout at
@@ -507,10 +541,12 @@ def check(stale_ok_harnesses, stale_ok_mutants):
         print(("::error title=local Kani record::" if gh else "error: ") + e)
     if errs:
         return 1
-    print("local Kani record ok: commit %s, %s; %d harnesses ok, %d mutants as expected; with the kani groups "
+    print("local Kani record ok: commit %s, %s; %d harnesses ok, %d mutants as expected%s; with the kani groups "
           "%d harnesses of run.sh list once each, with kani-mutants %d mutants once each"
           % (prov.get("commit", "?")[:12], "fingerprint " + head_fp[:12] if prov.get("fingerprint") == head_fp
-             else "STALE (warning above)", len(rec_h), len(rec_m), len(want), len(patches)))
+             else "STALE (warning above)", len(rec_h), len(rec_m),
+             ", %d kani-mutants-large mutants NOT RUN (declared in %s; warnings above)" % (len(decl_m), NOT_RUN)
+             if decl_m else "", len(want), len(patches)))
     return 0
 
 

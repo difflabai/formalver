@@ -1,26 +1,43 @@
 #!/usr/bin/env python3
-"""shared-pool's local Kani record: write it from a finished local run, or print its tables.
+"""shared-pool's local Kani record: assemble it from local runs, or print its tables.
 
-usage: record.py RUN_DIR   check a run of run-local.py (complete; every job
-                           exit 0; every harness ok; every mutant as its patch
-                           expects, with the log of its Kani leg; the run's
-                           commit has HEAD's Kani inputs and Kani/CBMC
-                           versions) and write provenance.txt, jobs.tsv and
-                           covers.tsv into this directory, and the new table
-                           into kani/RESULTS.md's local-record block. Refuses
-                           (exit 1, the record and RESULTS.md untouched)
-                           otherwise, if RESULTS.md has no such block, if
-                           tools/scripts/check-kani-record.py fails on the new
-                           record, or if the run is a measurement
-                           (run-local.py --all), not a record's run.
+usage: record.py [--dry-run] RUN_DIR [RUN_DIR...]
+                           record the jobs of the workflow's kani-large and
+                           kani-mutants-large matrices from runs of
+                           run-local.py at one commit and fingerprint:
+                           measurements (--all; stopped early is fine) or a
+                           record's run. Each job comes from the run that
+                           finished it; when several did, the latest run
+                           (env.txt started) wins, and provenance.txt says
+                           so. It must have exit 0 and pass (a harness ok,
+                           a mutant as its patch expects, with the log of
+                           its Kani leg); its limit_s is the KANI_TIMEOUT it
+                           ran under (progress.log's start line, jobs.json's
+                           timeout). A kani-mutants-large mutant that no run
+                           finished must be declared in not-run.tsv in this
+                           directory (mutant<TAB>reason; a harness cannot
+                           be); a declared one that a run finished is
+                           refused. The commit must have HEAD's Kani inputs,
+                           each run its Kani tree, core pin and Kani/CBMC
+                           versions. Writes provenance.txt (every run's
+                           env.txt), jobs.tsv and covers.tsv into this
+                           directory and the new table into kani/RESULTS.md's
+                           local-record block. Refuses (exit 1, the record
+                           and RESULTS.md untouched) otherwise, if RESULTS.md
+                           has no such block, or if
+                           tools/scripts/check-kani-record.py fails on the
+                           new record (as when a large matrix timeout is
+                           below the limit_s its job ran under). --dry-run:
+                           every check, nothing written.
        record.py table     print the record's Markdown: provenance, the
                            harness table and the mutant table (RESULTS.md's
                            local-record block)
 
-The run directory is what run-local.py writes (env.txt, jobs.json,
+A run directory is what run-local.py writes (env.txt, jobs.json,
 progress.log, results.tsv, logs/<job>/: stdout.txt, covers.tsv, the Kani
 logs). env: KANI_RECORD_DIR (default: this directory), KANI_RESULTS_MD
-(default: kani/RESULTS.md).
+(default: kani/RESULTS.md), KANI_RECORD_WORKFLOW (the workflow whose
+matrices name the jobs; check-kani-record.py's default).
 """
 import datetime
 import hashlib
@@ -41,6 +58,10 @@ RESULTS_MD = os.environ.get("KANI_RESULTS_MD") or os.path.join(KANI, "RESULTS.md
 JOBS_COLUMNS = ["kind", "name", "result", "seconds", "job_seconds", "cbmc_peak_gb",
                 "tree_peak_gb", "limit_s", "covers", "kani_harnesses", "started_utc"]
 COVERS_COLUMNS = ["family", "cover", "status", "harness"]
+# Large mutants no run finished, each with its reason (this directory; a
+# harness cannot be declared). Part of the digest when present.
+NOT_RUN = "not-run.tsv"
+NOT_RUN_COLUMNS = ["mutant", "reason"]
 BEGIN = "<!-- kani-local-record: begin (kani/local/record.py writes this block; do not edit) -->"
 END = "<!-- kani-local-record: end -->"
 RESULTS_TSV = ["job", "kind", "lane", "start_utc", "secs", "rc", "verdict", "peak_tree_gb",
@@ -95,14 +116,23 @@ def mutant_header(name):
     return exp, hs
 
 
+# progress.log's line for a job's start: "<time> start <job> on <lane> (peak .., est .., limit N s)".
+START = re.compile(r"^\S+ start (\S+) on (\S+) \(.*\blimit (\d+) s\)$")
+
+
 def read_run(run):
-    """Validate the run directory; return (env, rows for jobs.tsv, covers rows)."""
+    """A run directory of run-local.py, complete or not: dict(dir, env, jobs {name: job}, results {name: row},
+    limits {name: KANI_TIMEOUT from its start line}, status, finished, finished_note)."""
     for f in ("env.txt", "jobs.json", "results.tsv", "progress.log"):
         if not os.path.exists(os.path.join(run, f)):
             raise Refuse("%s: no %s (not a run-local.py output directory)" % (run, f))
     env = read_env(os.path.join(run, "env.txt"))
     with open(os.path.join(run, "jobs.json")) as f:
-        jobs = json.load(f)
+        jobs = {}
+        for j in json.load(f):
+            if j["name"] in jobs:
+                raise Refuse("%s/jobs.json: %s twice" % (run, j["name"]))
+            jobs[j["name"]] = j
     results = {}
     with open(os.path.join(run, "results.tsv")) as f:
         for n, line in enumerate(f, 1):
@@ -110,114 +140,233 @@ def read_run(run):
                 continue
             r = line.rstrip("\n").split("\t")
             if len(r) != len(RESULTS_TSV):
-                raise Refuse("results.tsv:%d: %d fields, want %d" % (n, len(r), len(RESULTS_TSV)))
+                raise Refuse("%s/results.tsv:%d: %d fields, want %d" % (run, n, len(r), len(RESULTS_TSV)))
             r = dict(zip(RESULTS_TSV, r))
             if r["job"] in results:
-                raise Refuse("results.tsv: %s finished twice" % r["job"])
+                raise Refuse("%s/results.tsv: %s finished twice" % (run, r["job"]))
             results[r["job"]] = r
     with open(os.path.join(run, "progress.log")) as f:
         log = [l.strip() for l in f if l.strip()]
-    names = [j["name"] for j in jobs]
-    unknown = sorted(set(results) - set(names))
+    unknown = sorted(set(results) - set(jobs))
     if unknown:
-        raise Refuse("results.tsv: jobs not in jobs.json: %s" % " ".join(unknown))
-    if not (log and log[-1].endswith("ALL DONE")) or len(results) != len(names):
-        pending = [n for n in names if n not in results]
-        raise Refuse("incomplete run: %d of %d jobs finished%s; not recorded (wait for ALL DONE in progress.log)"
-                     % (len(results), len(names), "" if not pending else ", waiting for " + " ".join(pending[:8])
-                        + (" ..." if len(pending) > 8 else "")))
+        raise Refuse("%s/results.tsv: jobs not in jobs.json: %s" % (run, " ".join(unknown)))
+    limits = {}
+    for l in log:
+        m = START.match(l)
+        if m:
+            if m.group(1) in limits:
+                raise Refuse("%s/progress.log: %s started twice" % (run, m.group(1)))
+            limits[m.group(1)] = int(m.group(3))
+    # An --all run's estimates.tsv has each job's limit too (after --estimates-from raised it).
+    est_limits = {}
+    if os.path.exists(os.path.join(run, "estimates.tsv")):
+        with open(os.path.join(run, "estimates.tsv")) as f:
+            rows = [l.rstrip("\n").split("\t") for l in f if l.strip()]
+        if not rows or rows[0][:5] != ["job", "kind", "est_peak_gb", "est_secs", "limit_s"]:
+            raise Refuse("%s/estimates.tsv: not run-local.py's (job kind est_peak_gb est_secs limit_s ...)" % run)
+        est_limits = {r[0]: r[4] for r in rows[1:] if len(r) >= 5}
+    if log and log[-1].endswith("ALL DONE"):
+        status = "complete (ALL DONE): %d of %d jobs finished" % (len(results), len(jobs))
+    else:
+        status = ("not complete (no ALL DONE): %d of %d jobs finished; progress.log ends %r"
+                  % (len(results), len(jobs), log[-1] if log else ""))
+    ends = [parse_iso(r["start_utc"]) + datetime.timedelta(seconds=int(r["secs"])) for r in results.values()]
+    if env.get("finished"):
+        finished, note = env["finished"], "env.txt"
+    elif ends:
+        finished, note = max(ends).strftime("%Y-%m-%dT%H:%M:%SZ"), "the last finished job's end; env.txt has none"
+    else:
+        finished, note = env.get("started", ""), "no job finished"
+    m = re.search(r"budget ([\d.]+) GB", log[0]) if log else None
+    env.setdefault("budget-gb", "%g" % float(m.group(1)) if m else "?")
+    env.setdefault("lanes", str(len({r["lane"] for r in results.values()})))
+    return dict(dir=run, env=env, jobs=jobs, results=results, limits=limits, est_limits=est_limits, status=status,
+                finished=finished, finished_note=note)
 
-    problems, rows, covers = [], [], []
-    for j in jobs:
-        name, r = j["name"], results[j["name"]]
-        d = os.path.join(run, "logs", name)
+
+def job_row(run, name, kind, patch, problems):
+    """(jobs.tsv row, covers rows) of the job name that run finished, or None with problems appended."""
+    probs = []
+    got = job_checked(run, name, kind, patch, probs)
+    problems += ["%s (in %s)" % (p, run["label"]) for p in probs]
+    return None if probs else got
+
+
+def job_checked(run, name, kind, patch, problems):
+    j, r = run["jobs"][name], run["results"][name]
+    where = name
+    d = os.path.join(run["dir"], "logs", name)
+    try:
+        with open(os.path.join(d, "stdout.txt")) as f:
+            so = f.read()
+    except OSError:
+        so = ""
+    if j["kind"] != kind:
+        problems.append("%s: kind %s in jobs.json, not %s" % (where, j["kind"], kind))
+        return None
+    if r["rc"] != "0":
+        problems.append("%s: run.sh exit %s (%s)" % (where, r["rc"], r["verdict"]))
+    # Its limit: the KANI_TIMEOUT it ran under, as progress.log's start line,
+    # jobs.json and (an --all run) estimates.tsv all say.
+    limit = run["limits"].get(name)
+    if limit is None:
+        problems.append("%s: no start line with its limit in progress.log" % where)
+    elif str(limit) != str(j["timeout"]):
+        problems.append("%s: progress.log's limit %d s is not jobs.json's timeout %s" % (where, limit, j["timeout"]))
+    elif run["est_limits"] and run["est_limits"].get(name) != str(limit):
+        problems.append("%s: estimates.tsv's limit %s is not progress.log's %d s"
+                        % (where, run["est_limits"].get(name, "(none)"), limit))
+    if kind == "harness":
+        want = "ok-FAILED" if name == "h_canary" else "ok"
+        m = re.search(r"^%s\s+(\S+)\s+(\d+)\s+(.*)$" % re.escape(name), so, re.M)
+        if r["verdict"] != want or not m or m.group(1) != want:
+            got = (r["verdict"] if r["verdict"] != want else
+                   "%s in stdout.txt" % m.group(1) if m else "no result line in stdout.txt")
+            problems.append("%s: %s, not %s" % (where, got, want))
+            return None
+        if "family check deferred" not in so:
+            problems.append("%s: not run with KANI_DEFER_COVERS=1 (no covers.tsv)" % where)
+            return None
+        cov = re.sub(r" cover properties satisfied$", "", m.group(3).strip())
+        covers = []
         try:
-            with open(os.path.join(d, "stdout.txt")) as f:
-                so = f.read()
+            with open(os.path.join(d, "covers.tsv")) as f:
+                for line in f:
+                    if line.strip():
+                        c = line.rstrip("\n").split("\t")
+                        if len(c) != 3:
+                            raise Refuse("%s/covers.tsv: %r is not family<TAB>cover<TAB>status" % (d, line))
+                        covers.append(c + [name])
         except OSError:
-            so = ""
-        if r["rc"] != "0":
-            problems.append("%s: run.sh exit %s (%s)" % (name, r["rc"], r["verdict"]))
-        if j["kind"] == "harness":
-            want = "ok-FAILED" if name == "h_canary" else "ok"
-            m = re.search(r"^%s\s+(\S+)\s+(\d+)\s+(.*)$" % re.escape(name), so, re.M)
-            if r["verdict"] != want or not m or m.group(1) != want:
-                got = (r["verdict"] if r["verdict"] != want else
-                       "%s in stdout.txt" % m.group(1) if m else "no result line in stdout.txt")
-                problems.append("%s: %s, not %s" % (name, got, want))
-                continue
-            if "family check deferred" not in so:
-                problems.append("%s: not run with KANI_DEFER_COVERS=1 (no covers.tsv)" % name)
-                continue
-            cov = m.group(3).strip()
-            cov = re.sub(r" cover properties satisfied$", "", cov)
-            try:
-                with open(os.path.join(d, "covers.tsv")) as f:
-                    for line in f:
-                        if line.strip():
-                            c = line.rstrip("\n").split("\t")
-                            if len(c) != 3:
-                                raise Refuse("%s/covers.tsv: %r is not family<TAB>cover<TAB>status" % (d, line))
-                            covers.append(c + [name])
-            except OSError:
-                problems.append("%s: no covers.tsv" % name)
-                continue
-            rows.append(dict(kind="harness", name=name, result=want, seconds=m.group(2), job_seconds=r["secs"],
-                             cbmc_peak_gb=r["peak_cbmc_gb"], tree_peak_gb=r["peak_tree_gb"],
-                             limit_s=str(j["timeout"]), covers=cov, kani_harnesses="-",
-                             started_utc=r["start_utc"]))
-        elif j["kind"] == "mutant":
-            nn = name.split("-", 1)[1]
-            lines = re.findall(r"^(%s-\S+)\s+(\S+)\s+(\S+)\s+(\S+)(.*)$" % re.escape(nn), so, re.M)
-            if len(lines) != 1:
-                problems.append("%s: %d result lines for mutants/%s-*.patch in stdout.txt, want 1"
-                                % (name, len(lines), nn))
-                continue
-            full, e, p, k, rest = lines[0]
-            if not os.path.exists(os.path.join(KANI, "mutants", full + ".patch")):
-                problems.append("%s: no mutants/%s.patch" % (name, full))
-                continue
-            exp, header = mutant_header(full)
-            got = "%s/%s/%s" % (e, p, k)
-            if (e, p, k) != exp or "UNEXPECTED" in rest or r["verdict"] != got:
-                problems.append("%s (%s): expect/plain/kani %s%s, want %s"
-                                % (name, full, got, " UNEXPECTED" if "UNEXPECTED" in rest else "", "/".join(exp)))
-                continue
-            # Its Kani leg ran: run.sh keeps a log per harness (KEEP_LOGS).
-            ran = [h for h in header if os.path.exists(os.path.join(d, "%s.%s.log" % (full, h)))]
-            if not ran:
-                problems.append("%s (%s): no log of its Kani leg in logs/%s (%s)"
-                                % (name, full, name, ", ".join("%s.%s.log" % (full, h) for h in header)
-                                   or "its patch names no killed-by or checked-by harness"))
-                continue
-            rows.append(dict(kind="mutant", name=full, result=got, seconds=r["secs"], job_seconds=r["secs"],
-                             cbmc_peak_gb=r["peak_cbmc_gb"], tree_peak_gb=r["peak_tree_gb"],
-                             limit_s=str(j["timeout"]), covers="-", kani_harnesses=",".join(ran),
-                             started_utc=r["start_utc"]))
-        else:
-            problems.append("%s: kind %r" % (name, j["kind"]))
-    if problems:
-        raise Refuse("failed or unexpected jobs, not recorded:\n  " + "\n  ".join(problems))
+            problems.append("%s: no covers.tsv" % where)
+            return None
+        return dict(kind="harness", name=name, result=want, seconds=m.group(2), job_seconds=r["secs"],
+                    cbmc_peak_gb=r["peak_cbmc_gb"], tree_peak_gb=r["peak_tree_gb"], limit_s=str(limit),
+                    covers=cov, kani_harnesses="-", started_utc=r["start_utc"]), covers
+    nn = name.split("-", 1)[1]
+    lines = re.findall(r"^(%s-\S+)\s+(\S+)\s+(\S+)\s+(\S+)(.*)$" % re.escape(nn), so, re.M)
+    if len(lines) != 1:
+        problems.append("%s: %d result lines for mutants/%s-*.patch in stdout.txt, want 1" % (where, len(lines), nn))
+        return None
+    full, e, p, k, rest = lines[0]
+    if full != patch:
+        problems.append("%s: ran mutants/%s.patch, not the workflow's %s" % (where, full, patch))
+        return None
+    exp, header = mutant_header(full)
+    got = "%s/%s/%s" % (e, p, k)
+    if (e, p, k) != exp or "UNEXPECTED" in rest or r["verdict"] != got:
+        problems.append("%s (%s): expect/plain/kani %s%s, want %s"
+                        % (where, full, got, " UNEXPECTED" if "UNEXPECTED" in rest else "", "/".join(exp)))
+        return None
+    # Its Kani leg ran: run.sh keeps a log per harness (KEEP_LOGS).
+    ran = [h for h in header if os.path.exists(os.path.join(d, "%s.%s.log" % (full, h)))]
+    if not ran:
+        problems.append("%s (%s): no log of its Kani leg in logs/%s (%s)"
+                        % (where, full, name, ", ".join("%s.%s.log" % (full, h) for h in header)
+                           or "its patch names no killed-by or checked-by harness"))
+        return None
+    return dict(kind="mutant", name=full, result=got, seconds=r["secs"], job_seconds=r["secs"],
+                cbmc_peak_gb=r["peak_cbmc_gb"], tree_peak_gb=r["peak_tree_gb"], limit_s=str(limit), covers="-",
+                kani_harnesses=",".join(ran), started_utc=r["start_utc"]), []
 
+
+def matrix(job):
+    """[(name, gb, timeout)] of the workflow's job matrix (check-kani-record.py's reading)."""
+    return [tuple(l.split("\t")) for l in out(sys.executable, "-I", CHECK, "matrix", job).splitlines() if l]
+
+
+def large_jobs():
+    """[(run-local.py job name, kind, recorded name)]: kani-large's harnesses, kani-mutants-large's mutants."""
+    patches = sorted(f[:-len(".patch")] for f in os.listdir(os.path.join(KANI, "mutants")) if f.endswith(".patch"))
+    jobs = [(h, "harness", h) for g, _, _ in matrix("kani-large") for h in g.split()]
+    for nn, _, _ in matrix("kani-mutants-large"):
+        ms = [p for p in patches if p.startswith(nn + "-")]
+        if len(ms) != 1:
+            raise Refuse("kani-mutants-large entry %s matches %d mutants/*.patch, want 1" % (nn, len(ms)))
+        jobs.append(("mutant-" + nn, "mutant", ms[0]))
+    names = [j[0] for j in jobs]
+    twice = sorted({x for x in names if names.count(x) > 1})
+    if twice:
+        raise Refuse("in the large matrices twice: %s" % " ".join(twice))
+    return jobs
+
+
+def read_not_run(d):
+    """[(mutant, reason)] that d/not-run.tsv declares not run ([] without the file)."""
+    p = os.path.join(d, NOT_RUN)
+    if not os.path.exists(p):
+        return []
+    with open(p) as f:
+        rows = [l.rstrip("\n").split("\t") for l in f if l.strip()]
+    if not rows or rows[0] != NOT_RUN_COLUMNS:
+        raise Refuse("%s: the header must be %s" % (p, "<TAB>".join(NOT_RUN_COLUMNS)))
+    decl = []
+    for n, r in enumerate(rows[1:], 2):
+        if len(r) != 2 or not r[0].strip() or not r[1].strip():
+            raise Refuse("%s:%d: want mutant<TAB>reason (the full patch name; a reason)" % (p, n))
+        if r[0] in [m for m, _ in decl]:
+            raise Refuse("%s:%d: %s declared twice" % (p, n, r[0]))
+        decl.append((r[0], r[1].strip()))
+    return decl
+
+
+def assemble(runs):
+    """The large jobs from the runs: rows, covers, superseded [(job, earlier run, later run)], declared, notes."""
+    large = large_jobs()
+    declared = read_not_run(RECORD)
+    problems, rows, covers, superseded = [], [], [], []
+    large_m = {p for _, k, p in large if k == "mutant"}
+    for m, _ in declared:
+        if m not in large_m:
+            problems.append("%s declares %s not run, but it is not a kani-mutants-large mutant (only those can be "
+                            "declared)" % (NOT_RUN, m))
+    dset = dict(declared)
+    for name, kind, rec in large:
+        have = [r for r in runs if name in r["results"]]
+        if kind == "mutant" and rec in dset:
+            if have:
+                problems.append("%s (%s) is declared not run in %s, but %s: record it (take it out of %s)"
+                                % (name, rec, NOT_RUN, "; ".join("%s finished it (%s, rc %s)" % (
+                                    r["label"], r["results"][name]["verdict"], r["results"][name]["rc"])
+                                    for r in have), NOT_RUN))
+            continue
+        if not have:
+            problems.append("%s: in no run %s" % (name, "and not declared in " + NOT_RUN if kind == "mutant" else
+                                                  "(a kani-large harness: only a mutant can be declared not run)"))
+            continue
+        run = have[-1]
+        superseded += [(name, e, run) for e in have[:-1]]
+        got = job_row(run, name, kind, rec, problems)
+        if got:
+            got[0]["run"] = run["label"]  # not a jobs.tsv column: provenance's runN.recorded
+            rows.append(got[0])
+            covers += got[1]
+    if problems:
+        raise Refuse("the large jobs are not all run and passed, not recorded:\n  " + "\n  ".join(problems))
+    # Failed jobs of the runs that are not large jobs (CI's hosted jobs run them): said, not recorded.
+    names = {n for n, _, _ in large}
+    notes = ["%s %s: rc %s, %s (not a large job: not recorded; CI's hosted jobs run it)"
+             % (r["label"], n, x["rc"], x["verdict"]) for r in runs for n, x in sorted(r["results"].items())
+             if n not in names and x["rc"] != "0"]
     # Order: harnesses as run.sh lists them, then mutants by name.
     order = {h: i for i, h in enumerate(out("bash", os.path.join(KANI, "run.sh"), "list").split())}
     rows.sort(key=lambda x: (x["kind"] != "harness", order.get(x["name"], len(order)), x["name"]))
     pos = {x["name"]: i for i, x in enumerate(rows)}
     covers.sort(key=lambda c: pos[c[3]])  # stable: each harness's covers in its log's order
-
-    # Finished: env.txt's, or the last job's end.
-    if "finished" not in env:
-        ends = [parse_iso(r["start_utc"]) + datetime.timedelta(seconds=int(r["secs"])) for r in results.values()]
-        env["finished"] = max(ends).strftime("%Y-%m-%dT%H:%M:%SZ")
-    m = re.search(r"budget ([\d.]+) GB", log[0])
-    env.setdefault("budget-gb", "%g" % float(m.group(1)) if m else "?")
-    env.setdefault("lanes", str(len({r["lane"] for r in results.values()})))
-    return env, rows, covers
+    return rows, covers, superseded, declared, notes
 
 
-def provenance(env, rows):
-    """Check the run's commit and tools against HEAD; return the provenance key/values (inputs separate)."""
-    commit = env.get("commit", "")
+def check_runs(runs):
+    """Check the runs' commit, fingerprint and tools against HEAD; return (commit, kani tree, inputs, fp)."""
+    commits = {r["env"].get("commit", "") for r in runs}
+    if len(commits) != 1:
+        raise Refuse("the runs are at different commits (%s): record runs of one commit"
+                     % ", ".join("%s %s" % (r["label"], r["env"].get("commit", "?")) for r in runs))
+    fps = {r["env"]["fingerprint"] for r in runs if r["env"].get("fingerprint")}
+    if len(fps) > 1:
+        raise Refuse("the runs have different fingerprints (%s): record runs of one commit and fingerprint"
+                     % ", ".join("%s %s" % (r["label"], r["env"].get("fingerprint", "-")) for r in runs))
+    commit = commits.pop()
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise Refuse("env.txt: commit %r is not a full commit id" % commit)
     if subprocess.run(["git", "-C", ROOT, "cat-file", "-e", commit + "^{commit}"], capture_output=True).returncode:
@@ -225,56 +374,107 @@ def provenance(env, rows):
     problems = []
     kt = git("rev-parse", commit + ":projects/shared-pool/kani")
     cp = git("rev-parse", commit + ":projects/shared-pool/source-mirror")
-    if env.get("kani-tree") != kt:
-        problems.append("env.txt kani-tree %s is not %s:projects/shared-pool/kani (%s)"
-                        % (env.get("kani-tree"), commit[:12], kt))
-    if env.get("core-pin") != cp:
-        problems.append("env.txt core-pin %s is not %s's source-mirror gitlink (%s)"
-                        % (env.get("core-pin"), commit[:12], cp))
     inputs, fp = fingerprint(commit)
     head, head_fp = fingerprint("HEAD")
     v = dict(inputs)
     kani_v, cbmc_v = v["tools/versions.env:KANI"], v["tools/versions.env:CBMC"]
-    if not re.search(r"(^|\s)%s(\s|$)" % re.escape(kani_v), env.get("kani", "")):
-        problems.append("env.txt kani %r is not Kani %s (versions.env)" % (env.get("kani"), kani_v))
-    cbmc = env.get("cbmc") or env.get("CBMC", "")
-    if cbmc.split()[:1] != [cbmc_v]:
-        problems.append("env.txt cbmc %r is not CBMC %s (versions.env)" % (cbmc, cbmc_v))
+    for r in runs:
+        env, lab = r["env"], r["label"] + " (" + r["dir"] + ")"
+        if env.get("kani-tree") != kt:
+            problems.append("%s: env.txt kani-tree %s is not %s:projects/shared-pool/kani (%s)"
+                            % (lab, env.get("kani-tree"), commit[:12], kt))
+        if env.get("core-pin") != cp:
+            problems.append("%s: env.txt core-pin %s is not %s's source-mirror gitlink (%s)"
+                            % (lab, env.get("core-pin"), commit[:12], cp))
+        if env.get("fingerprint") and env["fingerprint"] != fp:
+            problems.append("%s: env.txt fingerprint %s is not commit %s's (%s)"
+                            % (lab, env["fingerprint"], commit[:12], fp))
+        if not re.search(r"(^|\s)%s(\s|$)" % re.escape(kani_v), env.get("kani", "")):
+            problems.append("%s: env.txt kani %r is not Kani %s (versions.env)" % (lab, env.get("kani"), kani_v))
+        cbmc = env.get("cbmc") or env.get("CBMC", "")
+        if cbmc.split()[:1] != [cbmc_v]:
+            problems.append("%s: env.txt cbmc %r is not CBMC %s (versions.env)" % (lab, cbmc, cbmc_v))
+        for k in ("host", "started"):
+            if not env.get(k):
+                problems.append("%s: env.txt has no %s" % (lab, k))
     if fp != head_fp:
         hv = dict(head)
-        problems.append("the run's commit %s has other Kani inputs than HEAD (%s): run run-local.py at HEAD"
+        problems.append("the runs' commit %s has other Kani inputs than HEAD (%s): run run-local.py at HEAD"
                         % (commit[:12], ", ".join(n for n, x in inputs if hv.get(n) != x)))
-    for k in ("host", "started"):
-        if not env.get(k):
-            problems.append("env.txt has no %s" % k)
     if problems:
-        raise Refuse("the run's provenance does not hold:\n  " + "\n  ".join(problems))
+        raise Refuse("the runs' provenance does not hold:\n  " + "\n  ".join(problems))
+    return commit, kt, inputs, fp
+
+
+def provenance(runs, rows, superseded, declared):
+    """The provenance key/values after the inputs: tools, times, every run's env.txt, how it was assembled."""
+    def flat(x):
+        return re.sub(r"\s+", " ", str(x)).strip()
+
+    def each(key, default):
+        return "; ".join(dict.fromkeys(flat(r["env"].get(key) or default) for r in runs))
+    measure = all(r["env"].get("mode", "").startswith("measurement") for r in runs)
     nh = sum(1 for r in rows if r["kind"] == "harness")
-    meta = [
-        ("commit", commit),
-        ("kani_tree", kt),
-    ]
+    if len(runs) == 1 and not measure:
+        parallel = ("%s jobs at a time, their measured peaks summing to at most %s GB"
+                    % (runs[0]["env"].get("lanes"), runs[0]["env"].get("budget-gb")))
+    else:
+        parallel = ("%s %s of run-local.py%s (provenance.txt): %s"
+                    % (len(runs), "run" if len(runs) == 1 else "runs", " --all" if measure else "",
+                       "; ".join("%s jobs at a time within %s GB" % (r["env"].get("lanes"), r["env"].get("budget-gb"))
+                                 for r in runs)))
     tail = [
-        ("kani", env.get("kani", "")),
-        ("cbmc", cbmc),
-        ("rustc", env.get("rustc") or "not recorded (the host's default toolchain, for the mutants' plain mode)"),
-        ("host", env["host"]),
-        ("started", env["started"]),
-        ("finished", env["finished"]),
-        ("parallel", "%s jobs at a time, their measured peaks summing to at most %s GB"
-         % (env.get("lanes"), env.get("budget-gb"))),
-        ("kani_max_gb", env.get("kani-max-gb") or "40 (run.sh's default)"),
-        ("kani_env", env.get("kani-env") or "not recorded (the run's other KANI_* variables)"),
-        ("cargo_config", env.get("cargo-config") or "not recorded (cargo configuration outside the lanes)"),
-        ("runner", env.get("runner") or "sched.py, the prototype of kani/local/run-local.py (same jobs, lanes "
-                                         "and sampling)"),
-        ("jobs", "%d harnesses, %d mutants" % (nh, len(rows) - nh)),
+        ("kani", each("kani", "")),
+        ("cbmc", "; ".join(dict.fromkeys(flat(r["env"].get("cbmc") or r["env"].get("CBMC", "")) for r in runs))),
+        ("rustc", each("rustc", "not recorded (the host's default toolchain, for the mutants' plain mode)")),
+        ("host", each("host", "")),
+        ("started", min(r["env"]["started"] for r in runs)),
+        ("finished", max(r["finished"] for r in runs)),
+        ("parallel", parallel),
+        ("kani_max_gb", each("kani-max-gb", "40 (run.sh's default)")),
+        ("kani_env", each("kani-env", "not recorded (the run's other KANI_* variables)")),
+        ("cargo_config", each("cargo-config", "not recorded (cargo configuration outside the lanes)")),
+        ("runner", each("runner", "sched.py, the prototype of kani/local/run-local.py (same jobs, lanes and "
+                                  "sampling)")),
+        ("jobs", "%d harnesses, %d mutants%s" % (nh, len(rows) - nh, ", %d kani-mutants-large mutants declared not "
+                                                 "run (%s)" % (len(declared), NOT_RUN) if declared else "")),
+        ("assembled", "%s: the jobs of the workflow's kani-large and kani-mutants-large matrices, each from the run "
+                      "that finished it (when several did, the latest run's: superseded.* lines)%s"
+         % ("from %d measurement %s (run-local.py --all), not a separate --record run"
+            % (len(runs), "run" if len(runs) == 1 else "runs") if measure else
+            "from %d %s of run-local.py" % (len(runs), "run" if len(runs) == 1 else "runs"),
+            "; kani-mutants-large mutants no run finished are declared in %s (not_run.* lines)" % NOT_RUN
+            if declared else "")),
     ]
-    return meta, inputs, fp, tail
+    for r in runs:
+        lab = r["label"]
+        took = [x["name"] for x in rows if x["run"] == lab]
+        tail += [(lab, r["dir"]), (lab + ".status", r["status"]),
+                 (lab + ".finished", "%s (%s)" % (r["finished"], r["finished_note"]))]
+        tail += [(lab + "." + k, flat(v)) for k, v in r["env"].items() if k != "finished"]
+        tail.append((lab + ".recorded", "%d jobs%s" % (len(took), ": " + " ".join(took) if took else "")))
+    for name, e, r in superseded:
+        x = e["results"][name]
+        tail.append(("superseded." + name, "%s's result (%s, rc %s, started %s) replaced by %s's (the later run)"
+                     % (e["label"], x["verdict"], x["rc"], x["start_utc"], r["label"])))
+    for m, reason in declared:
+        tail.append(("not_run." + m, flat(reason)))
+    return [(k, flat(v)) for k, v in tail]
 
 
 def tsv(columns, rows):
     return "\t".join(columns) + "\n" + "".join("\t".join(r) + "\n" for r in rows)
+
+
+def digest(d):
+    """sha256 of jobs.tsv, covers.tsv and, when there is one, not-run.tsv."""
+    h = hashlib.sha256()
+    for name in ("jobs.tsv", "covers.tsv", NOT_RUN):
+        p = os.path.join(d, name)
+        if name != NOT_RUN or os.path.exists(p):
+            with open(p, "rb") as f:
+                h.update(f.read())
+    return h.hexdigest()
 
 
 def write_record(d, meta, inputs, fp, tail, rows, covers):
@@ -282,22 +482,17 @@ def write_record(d, meta, inputs, fp, tail, rows, covers):
         f.write(tsv(JOBS_COLUMNS, [[r[c] for c in JOBS_COLUMNS] for r in rows]))
     with open(os.path.join(d, "covers.tsv"), "w") as f:
         f.write(tsv(COVERS_COLUMNS, covers))
-    h = hashlib.sha256()
-    for name in ("jobs.tsv", "covers.tsv"):
-        with open(os.path.join(d, name), "rb") as f:
-            h.update(f.read())
-    digest = h.hexdigest()
     with open(os.path.join(d, "provenance.txt"), "w") as f:
-        f.write("# shared-pool's local Kani record: the run's provenance. Written by\n"
-                "# projects/shared-pool/kani/local/record.py from a run of run-local.py; do\n"
+        f.write("# shared-pool's local Kani record: the runs' provenance. Written by\n"
+                "# projects/shared-pool/kani/local/record.py from runs of run-local.py; do\n"
                 "# not edit. tools/scripts/check-kani-record.py checks it in CI: the input\n"
                 "# lines (git object ids, tool versions) hash to fingerprint, which must be\n"
-                "# HEAD's; digest is the sha256 of jobs.tsv and covers.tsv.\n")
+                "# HEAD's; digest is the sha256 of jobs.tsv, covers.tsv and not-run.tsv (if any).\n")
         for k, v in meta:
             f.write("%s\t%s\n" % (k, v))
         for n, v in inputs:
             f.write("input\t%s\t%s\n" % (n, v))
-        f.write("fingerprint\t%s\ndigest\t%s\n" % (fp, digest))
+        f.write("fingerprint\t%s\ndigest\t%s\n" % (fp, digest(d)))
         for k, v in tail:
             f.write("%s\t%s\n" % (k, v))
 
@@ -320,6 +515,7 @@ def read_record(d):
 
 def table(d):
     prov, inputs, jobs = read_record(d)
+    declared = read_not_run(d)
     hs = [j for j in jobs if j["kind"] == "harness"]
     ms = [j for j in jobs if j["kind"] == "mutant"]
     s = []
@@ -345,6 +541,13 @@ def table(d):
             hn = ", ".join("`%s`" % h for h in j["kani_harnesses"].split(",") if h)
             s.append("| `%s` | %s | %s | %s (%s) | %s | %s | %s |" % (j["name"], e, p, k, hn, j["seconds"],
                                                                      j["cbmc_peak_gb"], j["limit_s"]))
+    if declared:
+        s.append("")
+        s.append("**Not run locally** (%d kani-mutants-large %s declared in `kani/local/%s`; the record does not "
+                 "show their Kani leg):" % (len(declared), "mutant" if len(declared) == 1 else "mutants", NOT_RUN))
+        s.append("")
+        for m, reason in declared:
+            s.append("- `%s`: %s" % (m, reason))
     return "\n".join(s) + "\n"
 
 
@@ -360,17 +563,22 @@ def results_with_block(tbl):
     return text[:m.start()] + BEGIN + "\n" + tbl + END + text[m.end():]
 
 
-def write(run):
-    run = os.path.abspath(run)
-    env_txt = os.path.join(run, "env.txt")
-    if os.path.exists(env_txt) and read_env(env_txt).get("mode", "").startswith("measurement"):
-        raise Refuse("%s is a measurement (run-local.py --all: every harness and mutant, to size the matrices), not "
-                     "a record's run: record the kani-large and kani-mutants-large jobs with run-local.py --record"
-                     % run)
-    env, rows, covers = read_run(run)
-    meta, inputs, fp, tail = provenance(env, rows)
+def write(dirs, dry):
+    dirs = [os.path.abspath(d) for d in dirs]
+    if len({os.path.realpath(d) for d in dirs}) != len(dirs):
+        raise Refuse("a run directory is given twice")
+    runs = [read_run(d) for d in dirs]
+    runs.sort(key=lambda r: (r["env"].get("started", ""), r["dir"]))
+    for i, r in enumerate(runs, 1):
+        r["label"] = "run%d" % i
+    commit, kt, inputs, fp = check_runs(runs)
+    rows, covers, superseded, declared, notes = assemble(runs)
+    meta = [("commit", commit), ("kani_tree", kt)]
+    tail = provenance(runs, rows, superseded, declared)
     tmp = tempfile.mkdtemp(prefix="kani-record.")
     try:
+        if os.path.exists(os.path.join(RECORD, NOT_RUN)):
+            shutil.copyfile(os.path.join(RECORD, NOT_RUN), os.path.join(tmp, NOT_RUN))
         write_record(tmp, meta, inputs, fp, tail, rows, covers)
         tbl = table(tmp)
         new_results = results_with_block(tbl)
@@ -385,28 +593,44 @@ def write(run):
         r = subprocess.run([sys.executable, "-I", CHECK], env=check_env, capture_output=True, text=True)
         if r.returncode != 0:
             raise Refuse("the new record fails tools/scripts/check-kani-record.py:\n" + r.stdout + r.stderr)
-        os.makedirs(RECORD, exist_ok=True)
-        for f in ("jobs.tsv", "covers.tsv", "provenance.txt"):
-            shutil.copyfile(os.path.join(tmp, f), os.path.join(RECORD, f))
-        with open(RESULTS_MD, "w") as f:
-            f.write(new_results)
+        if not dry:
+            os.makedirs(RECORD, exist_ok=True)
+            for f in ("jobs.tsv", "covers.tsv", "provenance.txt"):
+                shutil.copyfile(os.path.join(tmp, f), os.path.join(RECORD, f))
+            with open(RESULTS_MD, "w") as f:
+                f.write(new_results)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    nh = sum(1 for r in rows if r["kind"] == "harness")
-    print("recorded %d harnesses and %d mutants of %s (commit %s, fingerprint %s) in %s"
-          % (nh, len(rows) - nh, run, meta[0][1][:12], fp[:12], os.path.relpath(RECORD)))
+    nh = sum(1 for x in rows if x["kind"] == "harness")
+    print("%s %d harnesses and %d mutants from %d %s (commit %s, fingerprint %s)%s"
+          % ("dry run, nothing written: would record" if dry else "recorded", nh, len(rows) - nh, len(runs),
+             "run" if len(runs) == 1 else "runs", commit[:12], fp[:12], "" if dry else " in " + os.path.relpath(RECORD)))
+    for x in tail:
+        if re.fullmatch(r"run\d+(\.status|\.recorded)?", x[0]):
+            print("  %s: %s" % x)
+    for name, e, later in superseded:
+        print("  superseded: %s from %s (%s), not %s (%s)" % (name, later["label"], later["results"][name]["verdict"],
+                                                             e["label"], e["results"][name]["verdict"]))
+    for m, reason in declared:
+        print("  NOT RUN (declared in %s): %s: %s" % (NOT_RUN, m, reason))
+    for n in notes:
+        print("  note: %s" % n)
     print(r.stdout.strip())
-    print("rewrote the local-record block of %s" % os.path.relpath(RESULTS_MD))
+    if not dry:
+        print("rewrote the local-record block of %s" % os.path.relpath(RESULTS_MD))
     return 0
 
 
 def main(argv):
+    args = argv[1:]
     try:
-        if len(argv) == 2 and argv[1] == "table":
+        if args == ["table"]:
             sys.stdout.write(table(RECORD))
             return 0
-        if len(argv) == 2 and not argv[1].startswith("-"):
-            return write(argv[1])
+        dry = args[:1] == ["--dry-run"]
+        dirs = args[1:] if dry else args
+        if dirs and not any(d.startswith("-") for d in dirs):
+            return write(dirs, dry)
     except Refuse as e:
         print("record.py: refused: %s" % e, file=sys.stderr)
         return 1

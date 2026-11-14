@@ -35,7 +35,8 @@ commit's. Then pass --out outside the repository. env.txt records the
 other KANI_* variables and those files.
 
 usage: run-local.py [--out DIR] [--rev REV] [--lanes N] [--budget-gb GB]
-                    [--record] [--dry-run] [--all [--only JOB,...]]
+                    [--record] [--dry-run]
+                    [--all [--only JOB,...] [--estimates-from RESULTS_TSV]]
   --out DIR      output (default kani/target/local-run/run-<UTC time>)
   --rev REV      the commit to run (default HEAD)
   --record       when every job passed, run record.py DIR (writes kani/local;
@@ -46,20 +47,28 @@ usage: run-local.py [--out DIR] [--rev REV] [--lanes N] [--budget-gb GB]
                  (below)
   --only JOBS    with --all: only these jobs (comma-separated harness names
                  and mutant-NN)
+  --estimates-from RESULTS_TSV
+                 with --all: an earlier --all run's results.tsv; each
+                 harness it passed is estimated at its measured time and
+                 tree peak (and runs first), its limit raised to 3 times
+                 that time if higher, and the mutants re-estimated from
+                 them (a mutant's limit at least its harnesses')
 
 Output, as record.py reads it: env.txt (commit, kani-tree, core-pin, tool
-versions, host, lanes, budget, start and end), jobs.json, progress.log
-(ends with ALL DONE), results.tsv (job kind lane start_utc secs rc verdict
-peak_tree_gb peak_cbmc_gb est_peak_gb est_secs; a harness's verdict is
-run.sh's result, a mutant's expect/plain/kani with "!" if run.sh flagged it
-UNEXPECTED), logs/<job>/ (stdout.txt, covers.tsv, the Kani and plain logs).
-About 4 hours for the 36 harnesses and 16 mutants on a 10-core, 64 GB Mac
-with the defaults. Needs Python 3.11 or later (tomllib, for the cargo
-configuration), Kani and its CBMC at tools/versions.env's versions
-(cargo install --locked kani-verifier --version <KANI>; cargo kani setup),
-the Rust toolchain RUST_TOOLCHAIN (rustup toolchain install <RUST_TOOLCHAIN>
---profile minimal) and the source-mirror submodule (git submodule update
---init projects/shared-pool/source-mirror).
+versions, host, lanes, budget, start and end), jobs.json (each job's
+timeout, its KANI_TIMEOUT), progress.log (a start line per job with its
+limit; ends with ALL DONE when complete), results.tsv (job kind lane
+start_utc secs rc verdict peak_tree_gb peak_cbmc_gb est_peak_gb est_secs;
+a harness's verdict is run.sh's result, a mutant's expect/plain/kani with
+"!" if run.sh flagged it UNEXPECTED), logs/<job>/ (stdout.txt, covers.tsv,
+the Kani and plain logs). About 4 hours for v1.0.0's 36 large harnesses
+and 16 large mutants on a 10-core, 64 GB Mac with the defaults. Needs
+Python 3.11 or later (tomllib, for the cargo configuration), Kani and
+its CBMC at tools/versions.env's versions (cargo install --locked
+kani-verifier --version <KANI>; cargo kani setup), the Rust toolchain
+RUST_TOOLCHAIN (rustup toolchain install <RUST_TOOLCHAIN> --profile
+minimal) and the source-mirror submodule (git submodule update --init
+projects/shared-pool/source-mirror).
 
 A measurement (--all) is not a record: it sizes the matrices (their 13 GB
 split and timeouts) before a record is made. Its jobs are every harness of
@@ -86,10 +95,15 @@ overlaps it: while another process holds it, the run waits (checking
 every 30 s), and it removes only a lock it took; before it releases the
 lock, it kills every job it started (process group and process tree).
 --record is refused; the output is outside the repository (default
-~/shared-pool-kani-measure/all-<commit>-<UTC time>), env.txt says `mode
-measurement`, and record.py refuses it. The lanes, the environment and
-cargo checks, the sampling and results.tsv are the record's. --dry-run
-prints the jobs, their estimates and the estimated hours.
+~/shared-pool-kani-measure/all-<commit>-<UTC time>) and env.txt says `mode
+measurement` and the commit's fingerprint. record.py can assemble the
+record from one or more such runs at one commit, finished or stopped
+early: the large matrices' jobs, each from the run that finished it, with
+the limit it ran under (which the matrix timeout may not be below), and
+kani-mutants-large mutants no run finished declared in kani/local/
+not-run.tsv. The lanes, the environment and cargo checks, the sampling
+and results.tsv are the record's. --dry-run prints the jobs, their
+estimates and the estimated hours.
 """
 import argparse
 import atexit
