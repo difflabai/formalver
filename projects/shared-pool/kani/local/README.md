@@ -176,8 +176,8 @@ stopped early. Each job comes from the latest run (by `env.txt`'s
 was still running has none) and passed it (exit 0, and `ok` or as its
 patch expects): a failed result never replaces a passed one, as in
 `results-tables.py`'s tables. `provenance.txt` names every run (`runN`,
-numbered by start time among the runs given, so v1.1.0's runs 1 and 3 of
-`../RESULTS.md` are its `run1` and `run2`),
+numbered by start time among the runs given, so v1.1.0's runs 1, 3 and 4
+of `../RESULTS.md` are its `run1`, `run2` and `run3`),
 which jobs each gave (`runN.recorded`) and every result not taken
 (`superseded.<job>`: an earlier result a later run's replaced, or a later
 one that did not pass). A job's `limit_s` is the `KANI_TIMEOUT` it ran

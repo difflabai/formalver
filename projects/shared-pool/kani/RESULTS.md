@@ -209,8 +209,15 @@ The runs (the Run column):
   order); 3 lanes, 48 GB budget; started 18:12 UTC, with run 1's results
   plus an estimate for `h_full_256` (1,500 s, 30 GB) as estimates (env.txt
   `estimates-from`). Its `--only` list is in
-  `env.txt`, its schedule `jobs.json`, its end `progress.log`. (Run 2 is
-  not used: run 3 superseded it.)
+  `env.txt`, its schedule `jobs.json`, its end `progress.log` (stopped
+  by signal at 21:13 UTC). (Run 2 is not used: run 3 superseded it.)
+- **run 4**: `run-local.py --all --only h_energy_max --estimates-from`
+  (run 3's file) at `2d33d33` (`~/shared-pool-kani-measure/run4-2d33d33`),
+  1 lane, started 21:14 UTC: the one large harness run 3 never started.
+  It runs alone (estimated at 40 GB, above run-local.py's 35 GB line),
+  and run 3's scheduler kept its lanes busy with mutants that fit beside
+  each other, so the machine was never empty for it; run 3 was stopped
+  to run it.
 - **W7** (earlier, one job at a time): the probes at `69cca54` and `run.sh
   ref` at `db957d4`, on the same Kani harness code (`6b120fd` changed
   plain mode only). A W7 row stands only for a harness no run finished.
