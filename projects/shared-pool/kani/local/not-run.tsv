@@ -1,0 +1,17 @@
+mutant	reason
+01-guard-swap-paused-stale	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+03-submit-expiry-off-by-one	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+05-check-bounds-without-skip	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+06-envelope-ignores-reserved	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+10-settle-accepts-opposite-terminal	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+11-release-counts-completed-units	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+12-energy-ge	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+15-submit-actor-check-dropped	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+16-settle-executor-check-dropped	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+18-preview-candidate-divergence	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+19-recovery-gt	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+23-envelope-ignores-extra	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+25-energy-excess-sign	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+28-check-bounds-vs-candidate	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+29-observe-keeps-observed-at	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
+30-full-rejects-at-255	not run locally at v1.1.0 before the deadline; plain-mode kill in CI
