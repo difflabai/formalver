@@ -1,0 +1,51 @@
+{
+ "baseline": 969,
+ "tiers": {
+  "strict": {
+   "total": 952,
+   "saved": 17,
+   "pct": 1.75,
+   "run": "strict__decidable_request__nohelper",
+   "live_private_and_helpers": [
+    "authenticate",
+    "live_agent_registration",
+    "proof_for"
+   ],
+   "program": "search/strict__decidable_request__nohelper.egg"
+  },
+  "strict+inv": {
+   "total": 894,
+   "saved": 75,
+   "pct": 7.74,
+   "run": "strict+inv__decidable_request-live_agent_registration__nohelper",
+   "live_private_and_helpers": [
+    "authenticate",
+    "proof_for"
+   ],
+   "program": "search/strict+inv__decidable_request-live_agent_registration__nohelper.egg"
+  },
+  "strict+trade": {
+   "total": 936,
+   "saved": 33,
+   "pct": 3.41,
+   "run": "strict+trade__decidable_request__nohelper",
+   "live_private_and_helpers": [
+    "authenticate",
+    "live_agent_registration",
+    "proof_for"
+   ],
+   "program": "search/strict+trade__decidable_request__nohelper.egg"
+  },
+  "strict+inv+trade": {
+   "total": 894,
+   "saved": 75,
+   "pct": 7.74,
+   "run": "strict+inv+trade__decidable_request-live_agent_registration__nohelper",
+   "live_private_and_helpers": [
+    "authenticate",
+    "proof_for"
+   ],
+   "program": "search/strict+inv+trade__decidable_request-live_agent_registration__nohelper.egg"
+  }
+ }
+}

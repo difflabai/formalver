@@ -1,0 +1,14 @@
+[package]
+name = "rs2egg"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Encode Rust fn bodies as egglog terms over a generic Rust-expression IR"
+
+# Standalone: not a member of the formalver root workspace.
+[workspace]
+
+[dependencies]
+syn = { version = "2", features = ["full", "extra-traits", "printing", "visit"] }
+quote = "1"
+proc-macro2 = "1"

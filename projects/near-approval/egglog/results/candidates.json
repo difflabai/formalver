@@ -1,0 +1,816 @@
+{
+ "noelim": [
+  {
+   "name": "h18",
+   "fns": [
+    "approve",
+    "decidable_request",
+    "reject"
+   ],
+   "sig": "fn h18<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 25,
+   "bound": 12,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"approval\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyApproved\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h15",
+   "fns": [
+    "approve",
+    "decidable_request",
+    "reject"
+   ],
+   "sig": "fn h15<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 16,
+   "bound": -6,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h12",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h12<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 38,
+   "bound": -7,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"approval\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyApproved\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))",
+    "(SSemi (Asg (Fld (V \"agent\") \"pending\") (MC (Fld (V \"agent\") \"pending\") \"saturating_sub\" (ECons (L \"1\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h0",
+   "fns": [
+    "authenticate",
+    "request_action"
+   ],
+   "sig": "fn h0<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h11",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h11<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"approver\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h1",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h1<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 29,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))",
+    "(SSemi (Asg (Fld (V \"agent\") \"pending\") (MC (Fld (V \"agent\") \"pending\") \"saturating_sub\" (ECons (L \"1\") (ENil)))))"
+   ]
+  }
+ ],
+ "decidable_request": [
+  {
+   "name": "h10",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h10<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 38,
+   "bound": -7,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"approval\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyApproved\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))",
+    "(SSemi (Asg (Fld (V \"agent\") \"pending\") (MC (Fld (V \"agent\") \"pending\") \"saturating_sub\" (ECons (L \"1\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h15",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h15<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 25,
+   "bound": -8,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"approval\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyApproved\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h0",
+   "fns": [
+    "authenticate",
+    "request_action"
+   ],
+   "sig": "fn h0<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h9",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h9<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"approver\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h1",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h1<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 29,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))",
+    "(SSemi (Asg (Fld (V \"agent\") \"pending\") (MC (Fld (V \"agent\") \"pending\") \"saturating_sub\" (ECons (L \"1\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h8",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h8<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 27,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"role\") (P \"Role::Approver\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::WrongRole\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  }
+ ],
+ "live_agent_registration": [
+  {
+   "name": "h0",
+   "fns": [
+    "authenticate",
+    "request_action"
+   ],
+   "sig": "fn h0<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h8",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h8<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"approver\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h7",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h7<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 27,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"role\") (P \"Role::Approver\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::WrongRole\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h1",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h1<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 17,
+   "bound": -26,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h10",
+   "fns": [
+    "request_action"
+   ],
+   "sig": "fn h10<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<(RequestId, Principal<A>), ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 25,
+   "body": 31,
+   "bound": -40,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))",
+    "(SLet (PId \"id\") (MC (V \"store\") \"request_count\" (ENil)))"
+   ]
+  },
+  {
+   "name": "h11",
+   "fns": [
+    "request_action"
+   ],
+   "sig": "fn h11<A, K, S>(caller: &Caller<A, K>, store: &S, action: &str, now: BlockTime) -> Result<(RequestId, Principal<A>, ActionRequest<A, K>), ApprovalError> where A: Clone + PartialEq, K: Clone, S: Store<A, K>",
+   "sig_cost": 37,
+   "body": 56,
+   "bound": -57,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))",
+    "(SLet (PId \"id\") (MC (V \"store\") \"request_count\" (ENil)))",
+    "(SLet (PId \"request\") (St \"ActionRequest\" (FCons \"id\" (V \"id\") (FCons \"agent_account_id\" (MC (Fld (V \"caller\") \"signer\") \"clone\" (ENil)) (FCons \"agent_key\" (MC (Fld (V \"caller\") \"signer_key\") \"clone\" (ENil)) (FCons \"agent_registration_id\" (Fld (V \"principal\") \"registration_id\") (FCons \"action\" (V \"action\") (FCons \"requested_at\" (V \"now\") (FCons \"approval\" (P \"None\") (FCons \"rejection\" (P \"None\") (FNil)))))))))))"
+   ]
+  }
+ ],
+ "proof_for": [
+  {
+   "name": "h18",
+   "fns": [
+    "approve",
+    "decidable_request",
+    "reject"
+   ],
+   "sig": "fn h18<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 25,
+   "bound": 12,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"approval\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyApproved\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h15",
+   "fns": [
+    "approve",
+    "decidable_request",
+    "reject"
+   ],
+   "sig": "fn h15<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 16,
+   "bound": -6,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h12",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h12<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 38,
+   "bound": -7,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"approval\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyApproved\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))",
+    "(SSemi (Asg (Fld (V \"agent\") \"pending\") (MC (Fld (V \"agent\") \"pending\") \"saturating_sub\" (ECons (L \"1\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h0",
+   "fns": [
+    "authenticate",
+    "request_action"
+   ],
+   "sig": "fn h0<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h11",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h11<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"approver\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h1",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h1<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 29,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))",
+    "(SSemi (Asg (Fld (V \"agent\") \"pending\") (MC (Fld (V \"agent\") \"pending\") \"saturating_sub\" (ECons (L \"1\") (ENil)))))"
+   ]
+  }
+ ],
+ "decidable_request-live_agent_registration": [
+  {
+   "name": "h0",
+   "fns": [
+    "authenticate",
+    "request_action"
+   ],
+   "sig": "fn h0<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h5",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h5<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"approver\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h4",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h4<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 27,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"role\") (P \"Role::Approver\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::WrongRole\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h1",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h1<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 17,
+   "bound": -26,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h8",
+   "fns": [
+    "request_action"
+   ],
+   "sig": "fn h8<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<(RequestId, Principal<A>), ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 25,
+   "body": 31,
+   "bound": -40,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))",
+    "(SLet (PId \"id\") (MC (V \"store\") \"request_count\" (ENil)))"
+   ]
+  },
+  {
+   "name": "h9",
+   "fns": [
+    "request_action"
+   ],
+   "sig": "fn h9<A, K, S>(caller: &Caller<A, K>, store: &S, action: &str, now: BlockTime) -> Result<(RequestId, Principal<A>, ActionRequest<A, K>), ApprovalError> where A: Clone + PartialEq, K: Clone, S: Store<A, K>",
+   "sig_cost": 37,
+   "body": 56,
+   "bound": -57,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))",
+    "(SLet (PId \"id\") (MC (V \"store\") \"request_count\" (ENil)))",
+    "(SLet (PId \"request\") (St \"ActionRequest\" (FCons \"id\" (V \"id\") (FCons \"agent_account_id\" (MC (Fld (V \"caller\") \"signer\") \"clone\" (ENil)) (FCons \"agent_key\" (MC (Fld (V \"caller\") \"signer_key\") \"clone\" (ENil)) (FCons \"agent_registration_id\" (Fld (V \"principal\") \"registration_id\") (FCons \"action\" (V \"action\") (FCons \"requested_at\" (V \"now\") (FCons \"approval\" (P \"None\") (FCons \"rejection\" (P \"None\") (FNil)))))))))))"
+   ]
+  }
+ ],
+ "decidable_request-proof_for": [
+  {
+   "name": "h10",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h10<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 38,
+   "bound": -7,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"approval\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyApproved\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))",
+    "(SSemi (Asg (Fld (V \"agent\") \"pending\") (MC (Fld (V \"agent\") \"pending\") \"saturating_sub\" (ECons (L \"1\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h15",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h15<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 25,
+   "bound": -8,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"approval\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyApproved\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h0",
+   "fns": [
+    "authenticate",
+    "request_action"
+   ],
+   "sig": "fn h0<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h9",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h9<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"approver\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h1",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h1<A, K, S>(request: &ActionRequest<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 29,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (MC (Fld (V \"request\") \"rejection\") \"is_some\" (ENil)) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::AlreadyRejected\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"agent\") (Try (MC (Call (V \"live_agent_registration\") (ECons (V \"store\") (ECons (Ref (V \"request\")) (ENil)))) \"ok_or\" (ECons (P \"ApprovalError::AgentRevoked\") (ENil)))))",
+    "(SSemi (Asg (Fld (V \"agent\") \"pending\") (MC (Fld (V \"agent\") \"pending\") \"saturating_sub\" (ECons (L \"1\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h8",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h8<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 27,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"role\") (P \"Role::Approver\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::WrongRole\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  }
+ ],
+ "live_agent_registration-proof_for": [
+  {
+   "name": "h0",
+   "fns": [
+    "authenticate",
+    "request_action"
+   ],
+   "sig": "fn h0<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h8",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h8<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"approver\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h7",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h7<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 27,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"role\") (P \"Role::Approver\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::WrongRole\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h1",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h1<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 17,
+   "bound": -26,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h10",
+   "fns": [
+    "request_action"
+   ],
+   "sig": "fn h10<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<(RequestId, Principal<A>), ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 25,
+   "body": 31,
+   "bound": -40,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))",
+    "(SLet (PId \"id\") (MC (V \"store\") \"request_count\" (ENil)))"
+   ]
+  },
+  {
+   "name": "h11",
+   "fns": [
+    "request_action"
+   ],
+   "sig": "fn h11<A, K, S>(caller: &Caller<A, K>, store: &S, action: &str, now: BlockTime) -> Result<(RequestId, Principal<A>, ActionRequest<A, K>), ApprovalError> where A: Clone + PartialEq, K: Clone, S: Store<A, K>",
+   "sig_cost": 37,
+   "body": 56,
+   "bound": -57,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))",
+    "(SLet (PId \"id\") (MC (V \"store\") \"request_count\" (ENil)))",
+    "(SLet (PId \"request\") (St \"ActionRequest\" (FCons \"id\" (V \"id\") (FCons \"agent_account_id\" (MC (Fld (V \"caller\") \"signer\") \"clone\" (ENil)) (FCons \"agent_key\" (MC (Fld (V \"caller\") \"signer_key\") \"clone\" (ENil)) (FCons \"agent_registration_id\" (Fld (V \"principal\") \"registration_id\") (FCons \"action\" (V \"action\") (FCons \"requested_at\" (V \"now\") (FCons \"approval\" (P \"None\") (FCons \"rejection\" (P \"None\") (FNil)))))))))))"
+   ]
+  }
+ ],
+ "decidable_request-live_agent_registration-proof_for": [
+  {
+   "name": "h0",
+   "fns": [
+    "authenticate",
+    "request_action"
+   ],
+   "sig": "fn h0<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h5",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h5<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<Principal<A>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 23,
+   "body": 19,
+   "bound": -14,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"approver\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h4",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h4<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 27,
+   "bound": -16,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"role\") (P \"Role::Approver\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::WrongRole\") (ENil))))) (SNil))) (NoE)))",
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h1",
+   "fns": [
+    "approve",
+    "reject"
+   ],
+   "sig": "fn h1<A, K, S>(approver: Principal<A>, caller: &Caller<A, K>, request_id: RequestId, store: &S) -> Result<ActionRequest<A, K>, ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 29,
+   "body": 17,
+   "bound": -26,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"approver\") \"account_id\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::KeyAccountMismatch\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"request\") (Try (MC (MC (V \"store\") \"request\" (ECons (V \"request_id\") (ENil))) \"ok_or\" (ECons (P \"ApprovalError::RequestNotFound\") (ENil)))))"
+   ]
+  },
+  {
+   "name": "h8",
+   "fns": [
+    "request_action"
+   ],
+   "sig": "fn h8<A, K, S>(caller: &Caller<A, K>, store: &S) -> Result<(RequestId, Principal<A>), ApprovalError> where A: PartialEq, S: Store<A, K>",
+   "sig_cost": 25,
+   "body": 31,
+   "bound": -40,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))",
+    "(SLet (PId \"id\") (MC (V \"store\") \"request_count\" (ENil)))"
+   ]
+  },
+  {
+   "name": "h9",
+   "fns": [
+    "request_action"
+   ],
+   "sig": "fn h9<A, K, S>(caller: &Caller<A, K>, store: &S, action: &str, now: BlockTime) -> Result<(RequestId, Principal<A>, ActionRequest<A, K>), ApprovalError> where A: Clone + PartialEq, K: Clone, S: Store<A, K>",
+   "sig_cost": 37,
+   "body": 56,
+   "bound": -57,
+   "chain": true,
+   "run": [
+    "(SExp (If (Bin \"!=\" (Fld (V \"caller\") \"predecessor\") (Fld (V \"caller\") \"signer\")) (Blk (SCons (SSemi (Ret (Call (P \"Err\") (ECons (P \"ApprovalError::IndirectCall\") (ENil))))) (SNil))) (NoE)))",
+    "(SLet (PId \"principal\") (Try (MC (MC (V \"store\") \"principal\" (ECons (Ref (Fld (V \"caller\") \"signer_key\")) (ENil))) \"ok_or\" (ECons (P \"ApprovalError::UnknownKey\") (ENil)))))",
+    "(SLet (PId \"id\") (MC (V \"store\") \"request_count\" (ENil)))",
+    "(SLet (PId \"request\") (St \"ActionRequest\" (FCons \"id\" (V \"id\") (FCons \"agent_account_id\" (MC (Fld (V \"caller\") \"signer\") \"clone\" (ENil)) (FCons \"agent_key\" (MC (Fld (V \"caller\") \"signer_key\") \"clone\" (ENil)) (FCons \"agent_registration_id\" (Fld (V \"principal\") \"registration_id\") (FCons \"action\" (V \"action\") (FCons \"requested_at\" (V \"now\") (FCons \"approval\" (P \"None\") (FCons \"rejection\" (P \"None\") (FNil)))))))))))"
+   ]
+  }
+ ]
+}

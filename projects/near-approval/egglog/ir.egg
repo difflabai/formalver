@@ -1,0 +1,19 @@
+;; Generic Rust-expression IR. Cost = AST nodes; list spine is free.
+(datatype*
+ (E
+   (V String) (P String) (L String)
+   (Call E EL) (MC E String EL) (Fld E String)
+   (Bin String E E) (Un String E) (Ref E) (RefMut E)
+   (Try E) (Ret E) (Brk) (NoE :cost 0)
+   (If E E E) (LetC Pat E)
+   (While E E) (Loop E) (Match E Arms)
+   (Clo Pats E) (St String Flds) (Tup EL) (Cast E String)
+   (Asg E E) (OpAsg String E E)
+   (Blk SL))
+ (EL (ENil :cost 0) (ECons E EL :cost 0))
+ (SL (SNil :cost 0) (SCons S SL :cost 0))
+ (S (SLet Pat E) (SExp E :cost 0) (SSemi E :cost 0))
+ (Pat (PId String) (PMut String) (PTup Pats) (PTS String Pats) (PPath String) (PWild) (PRef Pat))
+ (Pats (PNil :cost 0) (PCons Pat Pats :cost 0))
+ (Arms (ANil :cost 0) (ACons Pat E Arms :cost 0))
+ (Flds (FNil :cost 0) (FCons String E Flds) (FRest E)))

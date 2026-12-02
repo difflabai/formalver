@@ -28,3 +28,7 @@ projects/near-approval/lean/.lake/
 
 # tools/scripts/get-cargo-near.sh
 tools/.cargo-near/
+
+# projects/near-approval/egglog/run.sh
+projects/near-approval/egglog/target/
+projects/near-approval/egglog/rs2egg/target/
