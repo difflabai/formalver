@@ -37,10 +37,10 @@ Reproducible wasm of this pin, from the sandbox job's `cargo near build reproduc
 
 | | |
 |---|---|
-| sha256 | `3a3be0b8be6338555436b7cdd6a4ded2cb60544ccd34a167aaeaa971d88e0323` |
-| NEAR code hash | `4vKbxYH8PY7w1vKVpXteRYKomwpK6Yx53gYfbPPetbfx` |
+| sha256 | `de736498f64bc8969cbf48db7d9eaaff3ec2112ed6a6ce7f5cd5757ecc63825a` |
+| NEAR code hash | `FyMZf191cGEKfD8MdVjBDuLyGp8H2Wb8mre1iG79cbGu` |
 
-The build records the commit, so this hash is not the hash of `af2c704` (`4fPDQYaQdSn6SkD7WYgD5pUrU1d6Ev8FQqE7iEYvUtyJ`). Same logic. Different artifact.
+The build records the commit, so this hash is not the hash of `249f932` (`4vKbxYH8PY7w1vKVpXteRYKomwpK6Yx53gYfbPPetbfx`). Same logic. Different artifact.
 
 `approvals.difflabai.testnet` is a demonstration, owned by `difflabai.testnet`, deployed from `081a3a6`. Its code hash is `5G334oPHzjDvPLXKUSstbaf3BzUPaj1sWZnDhy5Baauv`. The account still has a full-access key, so it can be redeployed. It is not this pin, and a matching code hash on one read is not a lock.
 
