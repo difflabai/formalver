@@ -10,9 +10,9 @@ readable per request or as a paged log.
 
 | | |
 |---|---|
-| Pinned commit | `249f932d84b91fbc6f82abd0668cac6c0503fc42`, trust-framework `main` (2026-11-02). `near-sdk` without the unmaintained `wee_alloc` default. `core/src/lib.rs` and `contract/src/lib.rs` are identical to `af2c704`. `contract/Cargo.toml`, `Cargo.lock` and `README.md` changed, and the reproducible wasm hash changed because the build records the commit. Previous pins: `af2c704`, `18f57cb`, `8635ca7`, `3426c92`, `5736251`. |
+| Pinned commit | `01d55a76e5199b940d7d01c04b54b0e7846a1de0`, trust-framework `main` (2026-12-08). Weekly security-review dependency updates. `core/src/lib.rs` and `contract/src/lib.rs` are identical to `249f932`. `contract/Cargo.toml` (`near-sdk` 5.30.2), `sandbox/Cargo.toml` (`near-workspaces` 0.24) and `Cargo.lock` changed, and the reproducible wasm hash changed because the build records the commit and the dependencies. Previous pins: `249f932`, `af2c704`, `18f57cb`, `8635ca7`, `3426c92`, `5736251`. |
 | Crates | `approval-core` (`core/src/lib.rs`, 749 lines incl. docs). A dependency-free state machine, generic over account `A` and key `K`, holding *all* authorization and transition logic. `approval-contract` (`contract/src/lib.rs`, 976 lines incl. tests). A near-sdk 5.29 shell: env → `Caller`, `Store` over `LookupMap`, NEP-297 events, JSON views. |
-| In the TCB via `Cargo.lock` | near-sdk 5.29.1, near-sdk-macros 5.29.1, near-sdk-core 4.2.3, near-sdk-env 0.1.6, near-account-id 2.6.0, near-sys 0.2.14, borsh 1.8.1, serde_json 1.0.151 |
+| In the TCB via `Cargo.lock` | near-sdk 5.30.2, near-sdk-macros 5.30.2, near-sdk-core 4.4.3, near-sdk-env 0.1.9, near-account-id 3.0.0, near-sys 0.4.1, borsh 1.8.1, serde_json 1.0.151 |
 | Mirror | git submodule `projects/near-approval/source-mirror` (same pattern as ironclaw) |
 
 The split is deliberate. Every decision is in `approval-core`, which has no
@@ -20,7 +20,7 @@ dependencies, so Kani and Verus can target **the deployed logic itself**
 rather than a model of it. The shell is thin enough to cover with tests,
 review and wasm inspection.
 
-**Status (2026-11-09, pin `249f932`).** Every
+**Status (2026-12-11, pin `01d55a7`).** Every
 milestone is built and green in CI (M5, Verus path A, since 2026-10-19). What keeps the contract short
 of "fully verified" is the spec sign-off. That review happens after the repos are public, and it is an approval recorded by the contract itself. A testnet demonstration exists (`approvals.difflabai.testnet`, deployed from `081a3a6`) but it is not this pin and it is not locked.
 
@@ -855,7 +855,7 @@ facts.
 **Status (2026-10-15): M3 built; statuses `in-progress`.**
 
 - **`near-tests/`** depends on `approval-contract` and `approval-core` by
-  path and on near-sdk 5.29.1 with `unit-testing` (the real `VMLogic` of
+  path and on near-sdk 5.30.2 with `unit-testing` (the real `VMLogic` of
   near-vm-runner 0.37.4). Its `Cargo.lock` is the mirror's plus this crate's
   own entry; `tests/lockfile.rs` checks the 258 shared packages. The
   contract is driven as the runtime drives it: every call starts from
@@ -895,7 +895,7 @@ facts.
 
 **Status (2026-10-15, M6 and M7 built; statuses `in-progress` pending the spec
 review).**
-- **`sandbox/`** is a standalone workspace (`near-workspaces` 0.23.0, the
+- **`sandbox/`** is a standalone workspace (`near-workspaces` 0.24.0, the
   default near-sandbox 2.13.4, protocol 86) with its lockfile seeded from the
   mirror (`scripts/check-lock.py`: 343 shared packages, no mismatch).
   `scripts/run-sandbox.sh` is the job: lockfile check, `scripts/build-res.sh`

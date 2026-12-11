@@ -19,7 +19,7 @@ description = "Sandbox tests (RT-*, SH-9, SH-10, RES-1, RES-3, DEP-1 demo) for n
 
 [dev-dependencies]
 # Same version as upstream's sandbox crate, so the near-sandbox binary is the same.
-near-workspaces = { version = "0.23", default-features = false, features = ["install"] }
+near-workspaces = { version = "0.24", default-features = false, features = ["install"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 # The host-side oracle for RT-TRACE: the real core, run over MemStore with the
@@ -30,9 +30,9 @@ bs58 = "0.5"
 futures = "0.3"
 # RT-METATX builds a NEP-366 delegate action by hand; same versions as
 # near-workspaces uses (see Cargo.lock).
-near-primitives = "=0.37.4"
-near-crypto = "=0.37.4"
-near-jsonrpc-client = "=0.22.0"
+near-primitives = "=0.38.1"
+near-crypto = "=0.38.1"
+near-jsonrpc-client = "=0.23.0"
 
 # Helper contracts (res/) are built for wasm32 by scripts/build-res.sh.
 [profile.release]
