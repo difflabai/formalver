@@ -2,7 +2,7 @@
 //!
 //! Upstream: difflabai/trust-framework `contracts/approval/contract/src/lib.rs`
 //!           and `contracts/approval/core/src/lib.rs`
-//! Pin:      249f932d84b91fbc6f82abd0668cac6c0503fc42 (trust-framework main: near-sdk without wee_alloc; core and contract sources identical to af2c704)
+//! Pin:      01d55a76e5199b940d7d01c04b54b0e7846a1de0 (trust-framework main: weekly security-review dependency updates; core and contract sources identical to 249f932)
 //! sha256:   contract/src/lib.rs be9d35ba7a0cca151acf79882872eba18c6cf9078651fae94c35b55b389d0272
 //!           core/src/lib.rs     b7528a6e54ce5f72bccf6cb3a40bf010f6b5a59b4627a1be6e1102396e5eefed
 //! Covers:   every `#[near]` method of `ApprovalContract`, its `Store` impl, `caller()`,
@@ -227,7 +227,7 @@ pub fn catch_quiet<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
     r
 }
 
-/// SH-3: the payload format of a contract panic under near-sdk 5.29.1's
+/// SH-3: the payload format of a contract panic under near-sdk 5.30.2's
 /// mocked runtime. `env::panic_str(m)` calls the `panic_utf8` host function,
 /// `VMLogic` returns `HostError::GuestPanic { panic_msg: m }`, and the mock
 /// unwraps it, so the payload is

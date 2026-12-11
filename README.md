@@ -31,16 +31,16 @@ The sandbox checks lockfile compatibility before installing tools or building Wa
 
 ## near-approval
 
-Development Ready. Pin [`249f932d84b91fbc6f82abd0668cac6c0503fc42`](https://github.com/difflabai/trust-framework/commit/249f932d84b91fbc6f82abd0668cac6c0503fc42), trust-framework `main` (2026-11-02). `core/src/lib.rs` and `contract/src/lib.rs` match the previous pin `af2c704`. `near-sdk` is built without its unmaintained `wee_alloc` default, which changes `contract/Cargo.toml`, the lockfile and the contract README.
+Development Ready. Pin [`01d55a76e5199b940d7d01c04b54b0e7846a1de0`](https://github.com/difflabai/trust-framework/commit/01d55a76e5199b940d7d01c04b54b0e7846a1de0), trust-framework `main` (2026-12-08). `core/src/lib.rs` and `contract/src/lib.rs` match the previous pin `249f932`. Dependency updates from the weekly security review change `contract/Cargo.toml` (`near-sdk` 5.30.2), `sandbox/Cargo.toml` (`near-workspaces` 0.24) and the lockfile.
 
 Reproducible wasm of this pin, from the sandbox job's `cargo near build reproducible-wasm` of that commit:
 
 | | |
 |---|---|
-| sha256 | `3a3be0b8be6338555436b7cdd6a4ded2cb60544ccd34a167aaeaa971d88e0323` |
-| NEAR code hash | `4vKbxYH8PY7w1vKVpXteRYKomwpK6Yx53gYfbPPetbfx` |
+| sha256 | `de736498f64bc8969cbf48db7d9eaaff3ec2112ed6a6ce7f5cd5757ecc63825a` |
+| NEAR code hash | `FyMZf191cGEKfD8MdVjBDuLyGp8H2Wb8mre1iG79cbGu` |
 
-The build records the commit, so this hash is not the hash of `af2c704` (`4fPDQYaQdSn6SkD7WYgD5pUrU1d6Ev8FQqE7iEYvUtyJ`). Same logic. Different artifact.
+The build records the commit, so this hash is not the hash of `249f932` (`4vKbxYH8PY7w1vKVpXteRYKomwpK6Yx53gYfbPPetbfx`). Same logic. Different artifact.
 
 `approvals.difflabai.testnet` is a demonstration, owned by `difflabai.testnet`, deployed from `081a3a6`. Its code hash is `5G334oPHzjDvPLXKUSstbaf3BzUPaj1sWZnDhy5Baauv`. The account still has a full-access key, so it can be redeployed. It is not this pin, and a matching code hash on one read is not a lock.
 
