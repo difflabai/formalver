@@ -95,7 +95,9 @@ else
 fi
 
 # Hygiene: trusted constructs live in src/trusted.rs only (TRUSTED.toml).
-if grep -nE '\b(assume|admit)\(|external_(body|type_specification|fn_specification)|assume_specification|assume_external_impl' \
+# `assume_*` is assume_specification and every #[verifier::assume_...]
+# attribute; Verus releases keep adding those.
+if grep -nE '\b(assume|admit)\(|external_(body|type_specification|fn_specification)|\bassume_[a-z_]+' \
     $(find "$VERUS_DIR/src" -name '*.rs' ! -name trusted.rs) > "$LOG_DIR/hygiene.log"; then
     cat "$LOG_DIR/hygiene.log"
     echo "::error::verus: trusted construct outside src/trusted.rs"

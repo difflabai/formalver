@@ -2,8 +2,8 @@
 # `assume_specification`, `external_type_specification` and trusted impl in
 # src/trusted.rs has an entry here, and each entry maps to an ASM ID.
 # run-verus.sh fails if `assume`, `admit`, `external_body`,
-# `assume_specification` or `assume_external_impl` appears anywhere else in
-# src/.
+# `assume_specification` or a `#[verifier::assume_...]` attribute appears
+# anywhere else in src/.
 
 [[trusted]]
 item = "external_type_specification for Role, Principal, Caller, BlockTime, Approval, Rejection, ActionRequest, RequestStatus, ApprovalProof, ProofRevocations, ApprovalError, MemStore"
