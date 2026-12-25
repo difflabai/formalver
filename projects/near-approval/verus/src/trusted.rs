@@ -10,7 +10,6 @@
 use crate::*;
 use vstd::prelude::*;
 use vstd::std_specs::cmp::{PartialEqSpec, PartialEqSpecImpl};
-use vstd::std_specs::iter::IteratorSpec;
 
 verus! {
 
@@ -28,11 +27,13 @@ pub open spec fn eq_laws<T: PartialEq>() -> bool {
     &&& forall|x: T, y: T| (x == y) <==> x.eq_spec(&y)
 }
 
-/// `clone` returns an equal value.
+/// `clone` returns an equal value. Prophetic because `call_ensures` is.
+#[verifier::prophetic]
 pub open spec fn clone_laws<T: Clone>() -> bool {
     forall|x: T, y: T| call_ensures(T::clone, (&x,), y) ==> x == y
 }
 
+#[verifier::prophetic]
 pub open spec fn ident<T: PartialEq + Clone>() -> bool {
     eq_laws::<T>() && clone_laws::<T>()
 }
@@ -91,6 +92,7 @@ pub struct ExApprovalError(ApprovalError);
 #[verifier::reject_recursive_types(K)]
 pub struct ExMemStore<A, K>(MemStore<A, K>);
 
+#[verifier::assume_external_impl]
 impl PartialEqSpecImpl for Role {
     open spec fn obeys_eq_spec() -> bool {
         true
@@ -139,35 +141,6 @@ pub assume_specification<T, P: FnOnce(&T) -> bool>[ Option::<T>::filter ](o: Opt
         match o {
             None => r is None,
             Some(x) => exists|b: bool| call_ensures(p, (&x,), b) && r == (if b { Some(x) } else { None }),
-        },
-;
-
-// MemStore only (not deployed): `Option<&T>::copied` and slice `position`.
-
-pub assume_specification<'a, T: Copy>[ Option::<&'a T>::copied ](o: Option<&'a T>) -> (r: Option<T>)
-    ensures
-        r == (match o {
-            Some(x) => Some(*x),
-            None => None,
-        }),
-;
-
-pub assume_specification<'a, T, P: FnMut(&'a T) -> bool>[ <core::slice::Iter<'a, T> as Iterator>::position ](
-    it: &mut core::slice::Iter<'a, T>,
-    p: P,
-) -> (r: Option<usize>)
-    where
-        core::slice::Iter<'a, T>: Sized,
-    requires
-        forall|k: int| 0 <= k < old(it).remaining().len() ==> call_requires(p, (old(it).remaining()[k],)),
-    ensures
-        match r {
-            Some(i) => {
-                &&& i < old(it).remaining().len()
-                &&& call_ensures(p, (old(it).remaining()[i as int],), true)
-                &&& forall|j: int| 0 <= j < i ==> call_ensures(p, (old(it).remaining()[j],), false)
-            },
-            None => forall|j: int| 0 <= j < old(it).remaining().len() ==> call_ensures(p, (old(it).remaining()[j],), false),
         },
 ;
 

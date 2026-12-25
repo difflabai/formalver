@@ -16,7 +16,8 @@ What counts as ghost (removed from the twin):
   or the `;` of a trait method;
 - named returns `-> (name: T)`, which become `-> T`;
 - `proof { ... }` blocks and `let ghost ...;` statements;
-- `spec fn` / `open spec fn` / `closed spec fn` / `proof fn` items;
+- `spec fn` / `open spec fn` / `closed spec fn` / `proof fn` items, with the
+  `#[verifier::...]` attributes on them;
 - closure annotations: parameter types, `-> (b: T)` and the braces Verus
   needs around an annotated closure's body.
 Comments are not tokens, so doc comments never cause a mismatch.
@@ -73,6 +74,23 @@ def match_close(t, i):
 CLAUSES = {"requires", "ensures", "invariant", "decreases"}
 
 
+def drop_verifier_attributes(out):
+    """Pop trailing `#[verifier::...]` attributes; any other attribute stays."""
+    while out and out[-1] == "]":
+        depth, k = 0, len(out)
+        while k:
+            k -= 1
+            if out[k] in (")", "]", "}"):
+                depth += 1
+            elif out[k] in OPEN:
+                depth -= 1
+                if depth == 0:
+                    break
+        if k == 0 or out[k - 1] != "#" or out[k + 1:k + 3] != ["verifier", "::"]:
+            return
+        del out[k - 1:]
+
+
 def strip_ghost(src):
     # Ghost header region (textual).
     src = re.sub(r"// ---- verus twin: ghost-only additions.*?// ---- end ghost ----\n",
@@ -98,6 +116,7 @@ def strip_ghost(src):
             # drop preceding visibility / open / closed / broadcast
             while out and out[-1] in ("pub", "open", "closed", "broadcast"):
                 out.pop()
+            drop_verifier_attributes(out)
             j = i
             while t[j] not in ("{", ";"):
                 if t[j] in ("(", "["):
