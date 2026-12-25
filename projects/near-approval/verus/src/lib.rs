@@ -345,6 +345,7 @@ verus! {
 pub trait Store<A, K> {
     spec fn view(&self) -> AbsStore<A, K>;
 
+    #[verifier::prophetic]
     spec fn wf(&self) -> bool;
 
     fn owner(&self) -> (r: &A)
@@ -1021,6 +1022,7 @@ impl<A: Clone, K: Clone + PartialEq> Store<A, K> for MemStore<A, K> {
         }
     }
 
+    #[verifier::prophetic]
     open spec fn wf(&self) -> bool {
         &&& eq_laws::<K>()
         &&& clone_laws::<A>()

@@ -119,6 +119,112 @@ pub open spec fn hist<A, K>(s: AbsStore<A, K>, op: Op<A, K>, s2: AbsStore<A, K>)
     }
 }
 
+// `lemma_hist` by operation: one solver query each, so none runs out of
+// resources.
+
+proof fn lemma_hist_add<A, K>(s: AbsStore<A, K>, op: Op<A, K>)
+    requires
+        full_inv(s),
+        ok(s, op),
+        op is Add,
+    ensures
+        hist(s, op, exec(s, op)),
+{
+    let s2 = exec(s, op);
+    if let Op::Add { caller, key, acct, role } = op {
+        assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Void
+            implies status_spec(s2, s2.requests[i]) == RequestStatus::Void by {
+            assert(s.requests[i].id == i);
+        }
+        assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Rejected
+            implies status_spec(s2, s2.requests[i]) == RequestStatus::Rejected by {
+        }
+    }
+}
+
+proof fn lemma_hist_revoke<A, K>(s: AbsStore<A, K>, op: Op<A, K>)
+    requires
+        full_inv(s),
+        ok(s, op),
+        op is Revoke,
+    ensures
+        hist(s, op, exec(s, op)),
+{
+    let s2 = exec(s, op);
+    if let Op::Revoke { caller, key, now } = op {
+        assert(s.principals.dom().contains(key));
+    }
+}
+
+proof fn lemma_hist_request<A, K>(s: AbsStore<A, K>, op: Op<A, K>)
+    requires
+        full_inv(s),
+        ok(s, op),
+        op is Request,
+    ensures
+        hist(s, op, exec(s, op)),
+{
+    let s2 = exec(s, op);
+    if let Op::Request { c, action, now } = op {
+        let n = s.requests.len();
+        assert(s.principals.dom().contains(c.signer_key));
+        assert(s2.principals.dom() =~= s.principals.dom());
+        assert forall|i: int| 0 <= i < s.requests.len() implies same_content(s.requests[i], #[trigger] s2.requests[i]) by {
+            assert(s2.requests[i] == s.requests.push(s2.requests[n as int])[i]);
+        }
+        assert(s2.requests =~= s.requests.push(s2.requests[n as int]));
+        assert forall|id: RequestId| (#[trigger] approval_spec(s, id)) is Some implies approval_spec(s2, id) == approval_spec(s, id) by {
+        }
+        assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Void
+            implies status_spec(s2, s2.requests[i]) == RequestStatus::Void by {
+        }
+    }
+}
+
+proof fn lemma_hist_approve<A, K>(s: AbsStore<A, K>, op: Op<A, K>)
+    requires
+        full_inv(s),
+        ok(s, op),
+        op is Approve,
+    ensures
+        hist(s, op, exec(s, op)),
+{
+    let s2 = exec(s, op);
+    if let Op::Approve { c, id, act, now } = op {
+        let r = s.requests[id as int];
+        assert(s.principals.dom().contains(r.agent_key));
+        assert(s2.principals.dom() =~= s.principals.dom());
+        assert forall|x: RequestId| (#[trigger] approval_spec(s, x)) is Some implies approval_spec(s2, x) == approval_spec(s, x) by {
+        }
+        assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Void
+            implies status_spec(s2, s2.requests[i]) == RequestStatus::Void by {
+            assert(s.requests[i].id == i);
+        }
+    }
+}
+
+proof fn lemma_hist_reject<A, K>(s: AbsStore<A, K>, op: Op<A, K>)
+    requires
+        full_inv(s),
+        ok(s, op),
+        op is Reject,
+    ensures
+        hist(s, op, exec(s, op)),
+{
+    let s2 = exec(s, op);
+    if let Op::Reject { c, id, now } = op {
+        let r = s.requests[id as int];
+        assert(s.principals.dom().contains(r.agent_key));
+        assert(s2.principals.dom() =~= s.principals.dom());
+        assert forall|x: RequestId| (#[trigger] approval_spec(s, x)) is Some implies approval_spec(s2, x) == approval_spec(s, x) by {
+        }
+        assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Void
+            implies status_spec(s2, s2.requests[i]) == RequestStatus::Void by {
+            assert(s.requests[i].id == i);
+        }
+    }
+}
+
 /// Every operation from an invariant state satisfies the step properties.
 pub proof fn lemma_hist<A, K>(s: AbsStore<A, K>, op: Op<A, K>)
     requires
@@ -126,61 +232,17 @@ pub proof fn lemma_hist<A, K>(s: AbsStore<A, K>, op: Op<A, K>)
     ensures
         hist(s, op, exec(s, op)),
 {
-    let s2 = exec(s, op);
     if !ok(s, op) {
         return;
     }
     // Decided requests keep their decisions; the only request a step
     // rewrites is an undecided one.
     match op {
-        Op::Add { caller, key, acct, role } => {
-            assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Void
-                implies status_spec(s2, s2.requests[i]) == RequestStatus::Void by {
-                assert(s.requests[i].id == i);
-            }
-            assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Rejected
-                implies status_spec(s2, s2.requests[i]) == RequestStatus::Rejected by {
-            }
-        },
-        Op::Revoke { caller, key, now } => {
-            assert(s.principals.dom().contains(key));
-        },
-        Op::Request { c, action, now } => {
-            let n = s.requests.len();
-            assert(s.principals.dom().contains(c.signer_key));
-            assert(s2.principals.dom() =~= s.principals.dom());
-            assert forall|i: int| 0 <= i < s.requests.len() implies same_content(s.requests[i], #[trigger] s2.requests[i]) by {
-                assert(s2.requests[i] == s.requests.push(s2.requests[n as int])[i]);
-            }
-            assert(s2.requests =~= s.requests.push(s2.requests[n as int]));
-            assert forall|id: RequestId| (#[trigger] approval_spec(s, id)) is Some implies approval_spec(s2, id) == approval_spec(s, id) by {
-            }
-            assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Void
-                implies status_spec(s2, s2.requests[i]) == RequestStatus::Void by {
-            }
-        },
-        Op::Approve { c, id, act, now } => {
-            let r = s.requests[id as int];
-            assert(s.principals.dom().contains(r.agent_key));
-            assert(s2.principals.dom() =~= s.principals.dom());
-            assert forall|x: RequestId| (#[trigger] approval_spec(s, x)) is Some implies approval_spec(s2, x) == approval_spec(s, x) by {
-            }
-            assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Void
-                implies status_spec(s2, s2.requests[i]) == RequestStatus::Void by {
-                assert(s.requests[i].id == i);
-            }
-        },
-        Op::Reject { c, id, now } => {
-            let r = s.requests[id as int];
-            assert(s.principals.dom().contains(r.agent_key));
-            assert(s2.principals.dom() =~= s.principals.dom());
-            assert forall|x: RequestId| (#[trigger] approval_spec(s, x)) is Some implies approval_spec(s2, x) == approval_spec(s, x) by {
-            }
-            assert forall|i: int| 0 <= i < s.requests.len() && status_spec(s, #[trigger] s.requests[i]) == RequestStatus::Void
-                implies status_spec(s2, s2.requests[i]) == RequestStatus::Void by {
-                assert(s.requests[i].id == i);
-            }
-        },
+        Op::Add { .. } => lemma_hist_add(s, op),
+        Op::Revoke { .. } => lemma_hist_revoke(s, op),
+        Op::Request { .. } => lemma_hist_request(s, op),
+        Op::Approve { .. } => lemma_hist_approve(s, op),
+        Op::Reject { .. } => lemma_hist_reject(s, op),
     }
 }
 
