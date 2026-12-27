@@ -38,6 +38,20 @@ fail=0
 unset GITHUB_ACTIONS  # plain error:/warning: lines, not workflow commands
 py() { python3 -I "$@"; }
 
+# Keep configured workers behind the hosted fallback, including the pin
+# step that decides whether a large job will run or use the local record.
+py - "$root/.github/workflows" <<'PYRUN' || fail=1
+import pathlib, re, sys
+prefix = "${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || "
+for path in pathlib.Path(sys.argv[1]).glob("*.yml"):
+    for n, line in enumerate(path.read_text().splitlines(), 1):
+        field = re.match(r"\s*(runs-on|KANI_JOB_RUNNER): (.*)", line)
+        if field and "vars." in line:
+            value = field.group(2)
+            if not value.startswith(prefix) or ") && 'ubuntu-latest' || vars." not in value:
+                sys.exit(f"FAIL: {path.name}:{n}: route fork pull requests to a hosted runner first")
+PYRUN
+
 # fixture <run dir>: a finished run of every kani-large harness (ok, one
 # SATISFIED cover each) and kani-mutants-large mutant (as its patch
 # expects), with HEAD's provenance.
@@ -473,6 +487,22 @@ bad; edit "$t/r/covers.tsv" "s = s + 'fam\tcover\tSATISFIED\th_nobody\n'"; redig
 expect 1 "a cover of no recorded harness" "h_nobody, which is not a recorded harness" run_check "$t/r"
 
 w() { cp "$wf" "$t/wf.yml"; edit "$t/wf.yml" "$1"; }
+# The matrix split alone cannot tell whether its jobs are runnable.
+w "s = re.sub(r'(?m)^    if: needs.pin.outputs.kani .*$', '    if: false', s, count=1)"
+expect 1 "disabled kani job" "kani: expected job condition" run_check "$t/good" "$t/wf.yml"
+w "s = s.replace('projects/shared-pool/kani/run.sh kani ', 'echo ', 1)"
+expect 1 "no harness invocation" "kani: expected one invocation" run_check "$t/good" "$t/wf.yml"
+w "s = s.replace('projects/shared-pool/kani/run.sh mutants --kani ', 'echo ', 1)"
+expect 1 "no mutant invocation" "kani-mutants: expected one invocation" run_check "$t/good" "$t/wf.yml"
+w "s = s.replace('KANI_TIMEOUT: ', 'UNUSED: ', 1)"
+expect 1 "unbound matrix timeout" "kani: Kani step must consume" run_check "$t/good" "$t/wf.yml"
+w "s = s.replace('      - name: Kani $', '      - if: false\n        name: Kani $', 1)"
+expect 1 "conditional harness step" "kani: Kani invocation must run" run_check "$t/good" "$t/wf.yml"
+w "s = s.replace('KANI_JOB_RUNNER: ', 'KANI_JOB_RUNNER: other # ', 1)"
+expect 1 "different runner for live jobs" "kani-large: runner must match" run_check "$t/good" "$t/wf.yml"
+w "s = s.replace('!cancelled()', 'false', 1)"
+expect 1 "disabled covers job" "covers: expected job condition" run_check "$t/good" "$t/wf.yml"
+
 kg=$(ent group "$KG" "$KGGB" "$KGTO") rest=${KG#"$KH" }
 w "s = s.replace('$kg', '$(ent group "$KH h_wedge $rest" "$KGGB" "$KGTO")', 1)"
 expect 1 "a recorded harness also in a kani group" "in a kani group and in the local record: h_wedge" run_check "$t/good" "$t/wf.yml"

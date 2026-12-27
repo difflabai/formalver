@@ -250,6 +250,54 @@ def matrices(path=None):
     return out
 
 
+def check_job_wiring(path):
+    """Catch accidental workflow edits while the matrix rows still match.
+
+    As with ENTRY, check the workflow's own layout, not arbitrary YAML.
+    This lint lives on the PR branch. Owner review still protects changes
+    to both it and the workflow. The covers job checks actual execution.
+    """
+    with open(path) as f:
+        parts = re.split(r"(?m)^  ([A-Za-z0-9_-]+):\s*$", f.read().split("\njobs:\n", 1)[-1])
+    jobs = dict(zip(parts[1::2], parts[2::2]))
+    kani = "needs.pin.outputs.kani == 'true'"
+    large = " && needs.pin.outputs.large == 'true'"
+    gates = {"kani": kani, "kani-large": kani + large,
+             "kani-mutants": "inputs.mutants", "kani-mutants-large": "inputs.mutants" + large,
+             "covers": "${{ !cancelled() && " + kani + " }}"}
+    runner = re.findall(r"(?m)^          KANI_JOB_RUNNER: (.+)$", jobs.get("pin", ""))
+    errors = []
+    for name, gate in gates.items():
+        body = jobs.get(name, "")
+        if re.findall(r"(?m)^    if: (.+)$", body) != [gate]:
+            errors.append("%s: expected job condition %s" % (name, gate))
+        if name == "covers":
+            continue
+        if len(runner) != 1 or re.findall(r"(?m)^    runs-on: (.+)$", body) != runner:
+            errors.append("%s: runner must match pin's KANI_JOB_RUNNER" % name)
+        if "mutants" in name:
+            binding = "MUTANT: ${{ matrix.mutant }}"
+            command = 'projects/shared-pool/kani/run.sh mutants --kani "$MUTANT-*"'
+        else:
+            binding = "GROUP: ${{ matrix.group }}"
+            command = 'projects/shared-pool/kani/run.sh kani "${harnesses[@]}"'
+        steps = re.split(r"(?m)^      - ", body)[1:]
+        calls = [s for s in steps if "          " + command in s.splitlines()]
+        if len(calls) != 1:
+            errors.append("%s: expected one invocation of %s" % (name, command))
+            continue
+        step = calls[0]
+        required = ["        run: |", "          " + binding, "          KANI_TIMEOUT: ${{ matrix.timeout }}"]
+        if "mutants" not in name:
+            required.append('          read -ra harnesses <<<"$GROUP"')
+        if any(line not in step.splitlines() for line in required):
+            errors.append("%s: Kani step must consume its matrix entry and timeout" % name)
+        if re.search(r"(?m)^(?:        )?(?:if|continue-on-error):", step) or \
+                re.search(r"(?m)^    continue-on-error:", body):
+            errors.append("%s: Kani invocation must run and propagate failure" % name)
+    return errors
+
+
 def read_tsv(path, columns):
     with open(path) as f:
         rows = [l.rstrip("\n").split("\t") for l in f if l.strip()]
@@ -418,6 +466,7 @@ def check(stale_ok_harnesses, stale_ok_mutants):
 
     # Harnesses: the kani groups and the record split run.sh list.
     wf = matrices()
+    errs.extend(check_job_wiring(WORKFLOW))
     for job in ("kani", "kani-large", "kani-mutants", "kani-mutants-large"):
         if job not in wf:
             errs.append("%s: no matrix entries for the %s job" % (os.path.relpath(WORKFLOW, ROOT), job))
