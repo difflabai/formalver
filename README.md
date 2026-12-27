@@ -31,16 +31,16 @@ The sandbox checks lockfile compatibility before installing tools or building Wa
 
 ## near-approval
 
-Development Ready. Pin [`01d55a76e5199b940d7d01c04b54b0e7846a1de0`](https://github.com/difflabai/trust-framework/commit/01d55a76e5199b940d7d01c04b54b0e7846a1de0), trust-framework `main` (2026-12-08). `core/src/lib.rs` and `contract/src/lib.rs` match the previous pin `249f932`. Dependency updates from the weekly security review change `contract/Cargo.toml` (`near-sdk` 5.30.2), `sandbox/Cargo.toml` (`near-workspaces` 0.24) and the lockfile.
+Pin candidate [`bd6ca4489ded21376a708245ed3799003eec5f2d`](https://github.com/difflabai/trust-framework/commit/bd6ca4489ded21376a708245ed3799003eec5f2d) from trust-framework `main` (2026-12-13). In `contracts/approval` only `Cargo.lock` changed since `01d55a7`. The new lockfile uses `serde_json` 1.0.157.
 
-Reproducible wasm of this pin, from the sandbox job's `cargo near build reproducible-wasm` of that commit:
+The upstream [reproducible build](https://github.com/difflabai/trust-framework/actions/runs/49158964337/job/151223067428) produced this Wasm artifact. The sandbox job checks that a fresh build matches it.
 
 | | |
 |---|---|
-| sha256 | `de736498f64bc8969cbf48db7d9eaaff3ec2112ed6a6ce7f5cd5757ecc63825a` |
-| NEAR code hash | `FyMZf191cGEKfD8MdVjBDuLyGp8H2Wb8mre1iG79cbGu` |
+| sha256 | `ea0a8bc3ca52dce1b5d9e1f743d57da6f1b5971c3f61f432d92417906d75f16b` |
+| NEAR code hash | `GkbjEaMUwecLHctLwkZBU2pDXGvvfcQR8YErLwPN4duC` |
 
-The build records the commit, so this hash is not the hash of `249f932` (`4vKbxYH8PY7w1vKVpXteRYKomwpK6Yx53gYfbPPetbfx`). Same logic. Different artifact.
+The build records the commit. The previous build of `01d55a7` has NEAR code hash `FyMZf191cGEKfD8MdVjBDuLyGp8H2Wb8mre1iG79cbGu`.
 
 `approvals.difflabai.testnet` is a demonstration, owned by `difflabai.testnet`, deployed from `081a3a6`. Its code hash is `5G334oPHzjDvPLXKUSstbaf3BzUPaj1sWZnDhy5Baauv`. The account still has a full-access key, so it can be redeployed. It is not this pin, and a matching code hash on one read is not a lock.
 

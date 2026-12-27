@@ -2,7 +2,7 @@
 //!
 //! Upstream: difflabai/trust-framework `contracts/approval/contract/src/lib.rs`
 //!           and `contracts/approval/core/src/lib.rs`
-//! Pin:      01d55a76e5199b940d7d01c04b54b0e7846a1de0 (trust-framework main: weekly security-review dependency updates; core and contract sources identical to 249f932)
+//! Pin:      bd6ca4489ded21376a708245ed3799003eec5f2d (trust-framework main, serde_json 1.0.157, core and contract sources identical to 01d55a7)
 //! sha256:   contract/src/lib.rs be9d35ba7a0cca151acf79882872eba18c6cf9078651fae94c35b55b389d0272
 //!           core/src/lib.rs     b7528a6e54ce5f72bccf6cb3a40bf010f6b5a59b4627a1be6e1102396e5eefed
 //! Covers:   every `#[near]` method of `ApprovalContract`, its `Store` impl, `caller()`,
