@@ -30,6 +30,7 @@ expect "" projects/ironclaw/verus/src/lib.rs
 expect "prolog" projects/near-approval/prolog/requirements/r.pl README.md .gitignore
 expect "" tools/upstream-watch.toml tools/scripts/upstream-watch.sh
 expect "verus" $p/verus/src/lib.rs $p/verus/mutants.toml tools/scripts/run-verus.sh tools/scripts/get-verus.sh tools/scripts/erasure-check.py
+expect "verus" tools/scripts/check-verus-trust.py tools/scripts/test-verus-guards.py
 expect "" # no changes
 expect "near_unit" $p/near-tests/tests/shell.rs $p/wasm-surface.expected tools/scripts/wasm-surface.sh
 expect "" $p/near-tests/mutants/m01.patch $p/near-tests/run-mutants.sh

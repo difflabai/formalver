@@ -25,12 +25,29 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 dir="$root/projects/$project/tla"
 [ -d "$dir" ] || { echo "no TLA+ directory at $dir" >&2; exit 2; }
 . "$root/tools/versions.env"
+[ $# -gt 0 ] || set -- safety liveness apalache trace
+# Verify the runtime before downloading tools. A JVM startup failure must
+# never be mistaken for Apalache rejecting a mutant.
+for check in "$@"; do
+  case "$check" in
+    apalache | mutants)
+      java_bin=java
+      if [ -n "${JAVA_HOME:-}" ]; then java_bin="$JAVA_HOME/bin/java"; fi
+      spec=$("$java_bin" -XshowSettings:properties -version 2>&1 |
+        awk '$1 == "java.specification.version" { print $3 }')
+      if ! [[ "$spec" =~ ^[0-9]+$ ]] || [ "$spec" -lt 21 ]; then
+        echo "Apalache $APALACHE requires Java 21 or later. $java_bin reported ${spec:-no version}." >&2
+        exit 2
+      fi
+      break
+      ;;
+  esac
+done
 cache=$("$root/tools/scripts/get-tla-tools.sh") || exit 2
 jar="$cache/tla2tools-$TLA2TOOLS.jar"
 apalache="$cache/apalache-$APALACHE/bin/apalache-mc"
 logs=${TLA_LOG_DIR:-$dir/build/logs}
 mkdir -p "$logs"
-[ $# -gt 0 ] || set -- safety liveness apalache trace
 
 # tlc <spec dir> <module> <cfg> <log> [java -D options...]
 # Each run gets its own java.io.tmpdir: TLC 1.7.4 unpacks its standard
