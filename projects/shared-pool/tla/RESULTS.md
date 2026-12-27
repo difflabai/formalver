@@ -219,8 +219,11 @@ this directory and requires one of the checks its `# checks:` header names
 unreachable witness for a `Witness_*`/`WitStep_*` name, a rejected trace or
 `TInv` failure for `trace`. Before the mutants it runs each named check on
 the unmutated model, which must pass (each witness reachable); the
-executor checks are exempt (their universe has no VIEW and does not finish
-on the unmutated model; their baseline is `run.sh executor`). 52 patches:
+executor mutants use the WINDOW 2 and 3 baseline with VIEW because
+the unmutated model without VIEW does not finish. `run.sh mutants`
+runs that baseline first, including its witnesses, and reuses it when
+called as `run.sh executor mutants`. Only an invariant or action-property
+violation can kill an executor mutant. 52 patches:
 46 core-model mutants (01-28, 30, 32-48; 32-48 are the FR mutants t32-t48
 of strategy section 4.5) and 6 executor mutants (49-54, section Executor).
 All 52 are killed (2026-11-14 at the integration commit a7781c7, 6 min

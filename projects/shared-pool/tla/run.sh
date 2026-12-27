@@ -55,7 +55,9 @@
 #              first run once on the unmutated model, and a check that fails
 #              there kills nothing (reported as not killed); the executor
 #              checks are exempt (no VIEW: the unmutated run does not
-#              finish), `run.sh executor` is their baseline. The report
+#              finish). Run the executor baseline first, even for a
+#              standalone mutants invocation. An executor mutant needs a
+#              reported invariant or action-property violation. The report
 #              names the killing check and why (invariant, temporal,
 #              rejected trace call, or a required violation that
 #              disappeared).
@@ -396,7 +398,7 @@ mutant_baseline() {
   cp "$dir/build/TraceData.tla" "$tmp/build/" 2>/dev/null
   for c in $(echo "$all" | tr ' ' '\n' | sort -u); do
     # The executor mutants' universe has no VIEW and does not finish on the
-    # unmutated model; its baseline is `run.sh executor` (run it first).
+    # unmutated model. The dispatcher already required check_executor.
     case $c in executor-*) continue ;; esac
     if ! run_check "$tmp" "$logs/baseline-$c.log" "$c"; then
       base_bad="$base_bad$c "
@@ -427,6 +429,17 @@ check_mutants() {
       case $base_bad in *" $c "*) continue ;; esac
       if ! run_check "$tmp" "$tmp/$c.log" "$c"; then
         case $c in
+          executor-*)
+            # A timeout, parser error or failed JVM is not a counterexample.
+            r=$(why "$tmp/$c.log")
+            case $r in
+              "Invariant "*" is violated" | "Action property "*" is violated") killed="$c ($r)" ;;
+              *)
+                cp "$tmp/$c.log" "$logs/$(basename "$p" .patch)-$c.log"
+                echo "no executor counterexample for $(basename "$p"): ${r:-TLC did not finish}" >&2
+                ;;
+            esac
+            ;;
           liveness-unfair)
             r=$(why "$tmp/$c.log")
             killed="$c (required LIVE-2 violation gone: ${r:-no error})"
@@ -450,9 +463,18 @@ check_mutants() {
   done
 }
 
+# The unmutated executor must pass in this invocation before a mutant
+# failure can count. Reuse the baseline when both checks were requested.
+executor_checked=false
 for c in "$@"; do
+  if [ "$c" = executor ] || { [ "$c" = mutants ] && [ "$executor_checked" = false ]; }; then
+    check_executor "$dir"
+    [ "$fail" = 0 ] || exit "$fail"
+    executor_checked=true
+  fi
   case $c in
-    safety | safety-1 | liveness | apalache | trace | executor | executor-w2-fullview) "check_$c" "$dir" ;;
+    executor) ;;
+    safety | safety-1 | liveness | apalache | trace | executor-w2-fullview) "check_$c" "$dir" ;;
     mutants)
       # A failed conversion leaves no TraceData.tla: the trace baseline
       # then fails and trace kills nothing.

@@ -1179,7 +1179,9 @@ jobs:
           TLA_LOG_DIR: ${{ runner.temp }}/tla-logs
           TLA_CACHE: ${{ runner.environment != 'github-hosted' && format('{0}/formalver-tla', runner.tool_cache) || '' }}
         run: projects/shared-pool/tla/run.sh safety liveness trace
-      - name: Executor model (TLA-EXEC)
+      - name: Test executor baseline and mutation verdicts
+        run: projects/shared-pool/tla/test-mutants.sh
+      - name: Executor model (TLA-EXEC), then spec mutants
         # The unmutated Executor.tla must hold before its mutants (49-54)
         # count as killed. WINDOW 2 (86 s) and WINDOW 3 (184 s) on a 10-core
         # Mac (tla/RESULTS.md), then its 12 witnesses: about 5 to 6 minutes.
@@ -1187,13 +1189,7 @@ jobs:
           TLA_HEAP: ${{ runner.environment == 'github-hosted' && '5g' || '12g' }}
           TLA_LOG_DIR: ${{ runner.temp }}/tla-logs
           TLA_CACHE: ${{ runner.environment != 'github-hosted' && format('{0}/formalver-tla', runner.tool_cache) || '' }}
-        run: projects/shared-pool/tla/run.sh executor
-      - name: Spec mutants
-        env:
-          TLA_HEAP: ${{ runner.environment == 'github-hosted' && '5g' || '12g' }}
-          TLA_LOG_DIR: ${{ runner.temp }}/tla-logs
-          TLA_CACHE: ${{ runner.environment != 'github-hosted' && format('{0}/formalver-tla', runner.tool_cache) || '' }}
-        run: projects/shared-pool/tla/run.sh mutants
+        run: projects/shared-pool/tla/run.sh executor mutants
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
