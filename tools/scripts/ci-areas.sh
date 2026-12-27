@@ -56,7 +56,9 @@ else
       "$p"/prolog/* | "$s"/run-prolog.sh | "$s"/run-mc3.sh | "$s"/tla-facts.py) add="prolog" ;;
       "$s"/mc3.py) add="prolog lean" ;;
       # M3: the shell tests and the wasm surface.
-      "$p"/near-tests/mutants/* | "$p"/near-tests/run-mutants.sh) add="" ;;
+      # The plain job checks every core and shell patch against the pin.
+      "$p"/near-tests/mutants/*) add="plain" ;;
+      "$p"/near-tests/run-mutants.sh) add="" ;;
       "$p"/near-tests/* | "$p"/wasm-surface.expected | "$s"/wasm-surface.sh) add="near_unit" ;;
       "$s"/get-cargo-near.sh) add="near_unit sandbox" ;;
       # M6/M7: the sandbox suite, its traces and the deploy checks it
