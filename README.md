@@ -31,7 +31,7 @@ The sandbox checks lockfile compatibility before installing tools or building Wa
 
 ## near-approval
 
-Pin candidate [`bd6ca4489ded21376a708245ed3799003eec5f2d`](https://github.com/difflabai/trust-framework/commit/bd6ca4489ded21376a708245ed3799003eec5f2d) from trust-framework `main` (2026-12-13). In `contracts/approval` only `Cargo.lock` changed since `01d55a7`. The new lockfile uses `serde_json` 1.0.157.
+Pin [`bd6ca4489ded21376a708245ed3799003eec5f2d`](https://github.com/difflabai/trust-framework/commit/bd6ca4489ded21376a708245ed3799003eec5f2d) from trust-framework `main` (2026-12-13). In `contracts/approval` only `Cargo.lock` changed since `01d55a7`. The new lockfile uses `serde_json` 1.0.157.
 
 The upstream [reproducible build](https://github.com/difflabai/trust-framework/actions/runs/49158964337/job/151223067428) produced this Wasm artifact. The sandbox job checks that a fresh build matches it.
 

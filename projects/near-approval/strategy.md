@@ -20,9 +20,11 @@ dependencies, so Kani and Verus can target **the deployed logic itself**
 rather than a model of it. The shell is thin enough to cover with tests,
 review and wasm inspection.
 
-**Previous evidence (2026-12-11, pin `01d55a7`).** Every
-milestone is built and green in CI (M5, Verus path A, since 2026-10-19). What keeps the contract short
-of "fully verified" is the spec sign-off. That review happens after the repos are public, and it is an approval recorded by the contract itself. A testnet demonstration exists (`approvals.difflabai.testnet`, deployed from `081a3a6`) but it is not this pin and it is not locked.
+**Status (2026-12-27, pin `bd6ca44`).** The [unit and differential tests](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931502),
+[Wasm and sandbox checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931472) and [Prolog checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931383)
+passed for the 32 properties that depend on `Cargo.lock`. Those properties remain in progress.
+The contract still needs a recorded specification approval after the repositories become public.
+The testnet demonstration at `approvals.difflabai.testnet` uses `081a3a6` and can be redeployed.
 
 | Layer | Milestone | State |
 |---|---|---|
