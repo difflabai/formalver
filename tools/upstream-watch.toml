@@ -6,7 +6,7 @@
 [[watch]]
 name = "near-proof-arena"
 repo = "https://github.com/ilblackdragon/near-proof-arena"
-seen = "cb16c4090a82a6179d8e1a23d6e83e74e9d5d017"
+seen = "58fed3fa37cc1399c00e4f8f4121e90db72e08c6"
 # The NEAR semantics slices, challenge scopes (their `excludes` are the
 # `arena_excludes` in status.toml) and the submission contract.
 paths = ["spec", "challenges", "docs/AGENT_CONTRACT.md", "docs/CONTRACTS.md", "docs/EVIDENCE_COVERAGE.md"]
