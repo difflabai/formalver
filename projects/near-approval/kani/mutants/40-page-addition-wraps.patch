@@ -8,5 +8,5 @@
 -        .saturating_add(limit.min(MAX_PAGE_SIZE))
 +        .wrapping_add(limit.min(MAX_PAGE_SIZE))
          .min(store.approval_count());
-     (from_index..end)
-         .filter_map(|i| store.approved_request_id(i))
+     // A loop rather than an iterator chain: Verus (formalver M5) has no
+     // specification for `filter_map`. Each pass of the outer loop pushes one

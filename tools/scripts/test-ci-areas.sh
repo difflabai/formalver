@@ -34,7 +34,8 @@ expect "verus" $p/verus/src/lib.rs $p/verus/mutants.toml tools/scripts/run-verus
 expect "verus" tools/scripts/check-verus-trust.py tools/scripts/test-verus-guards.py
 expect "" # no changes
 expect "near_unit" $p/near-tests/tests/shell.rs $p/wasm-surface.expected tools/scripts/wasm-surface.sh
-expect "" $p/near-tests/mutants/m01.patch $p/near-tests/run-mutants.sh
+expect "plain" $p/near-tests/mutants/m01.patch
+expect "" $p/near-tests/run-mutants.sh
 expect "prolog near_unit" $p/prolog/extracted/api_facts.pl
 expect "sandbox" $p/sandbox/tests/runtime.rs $p/conformance/traces/prolog.txt $p/deploy-checks/check_deployment.py
 expect "prolog sandbox" $p/prolog/verification/verifier_rules.pl

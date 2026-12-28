@@ -10,9 +10,9 @@ readable per request or as a paged log.
 
 | | |
 |---|---|
-| Pinned commit | `01d55a76e5199b940d7d01c04b54b0e7846a1de0`, trust-framework `main` (2026-12-08). Weekly security-review dependency updates. `core/src/lib.rs` and `contract/src/lib.rs` are identical to `249f932`. `contract/Cargo.toml` (`near-sdk` 5.30.2), `sandbox/Cargo.toml` (`near-workspaces` 0.24) and `Cargo.lock` changed, and the reproducible wasm hash changed because the build records the commit and the dependencies. Previous pins: `249f932`, `af2c704`, `18f57cb`, `8635ca7`, `3426c92`, `5736251`. |
-| Crates | `approval-core` (`core/src/lib.rs`, 749 lines incl. docs). A dependency-free state machine, generic over account `A` and key `K`, holding *all* authorization and transition logic. `approval-contract` (`contract/src/lib.rs`, 976 lines incl. tests). A near-sdk 5.29 shell: env → `Caller`, `Store` over `LookupMap`, NEP-297 events, JSON views. |
-| In the TCB via `Cargo.lock` | near-sdk 5.30.2, near-sdk-macros 5.30.2, near-sdk-core 4.4.3, near-sdk-env 0.1.9, near-account-id 3.0.0, near-sys 0.4.1, borsh 1.8.1, serde_json 1.0.151 |
+| Pinned commit | `bd6ca4489ded21376a708245ed3799003eec5f2d`, trust-framework `main` (2026-12-13). Only `Cargo.lock` changed in `contracts/approval` since `01d55a7`. The [reproducible Wasm build](https://github.com/difflabai/trust-framework/actions/runs/49158964337/job/151223067428) reflects the new commit and `serde_json` version. Earlier pins include `249f932`, `af2c704`, `18f57cb`, `8635ca7`, `3426c92` and `5736251`. |
+| Crates | `approval-core` (`core/src/lib.rs`, 749 lines incl. docs). A dependency-free state machine, generic over account `A` and key `K`, holding *all* authorization and transition logic. `approval-contract` (`contract/src/lib.rs`, 976 lines incl. tests). A near-sdk 5.30.2 shell: env → `Caller`, `Store` over `LookupMap`, NEP-297 events, JSON views. |
+| In the TCB via `Cargo.lock` | near-sdk 5.30.2, near-sdk-macros 5.30.2, near-sdk-core 4.4.3, near-sdk-env 0.1.9, near-account-id 3.0.0, near-sys 0.4.1, borsh 1.8.1, serde_json 1.0.157 |
 | Mirror | git submodule `projects/near-approval/source-mirror` (same pattern as ironclaw) |
 
 The split is deliberate. Every decision is in `approval-core`, which has no
@@ -20,9 +20,11 @@ dependencies, so Kani and Verus can target **the deployed logic itself**
 rather than a model of it. The shell is thin enough to cover with tests,
 review and wasm inspection.
 
-**Status (2026-12-11, pin `01d55a7`).** Every
-milestone is built and green in CI (M5, Verus path A, since 2026-10-19). What keeps the contract short
-of "fully verified" is the spec sign-off. That review happens after the repos are public, and it is an approval recorded by the contract itself. A testnet demonstration exists (`approvals.difflabai.testnet`, deployed from `081a3a6`) but it is not this pin and it is not locked.
+**Status (2026-12-27, pin `bd6ca44`).** The [unit and differential tests](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931502),
+[Wasm and sandbox checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931472) and [Prolog checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931383)
+passed for the 32 properties that depend on `Cargo.lock`. Those properties remain in progress.
+The contract still needs a recorded specification approval after the repositories become public.
+The testnet demonstration at `approvals.difflabai.testnet` uses `081a3a6` and can be redeployed.
 
 | Layer | Milestone | State |
 |---|---|---|
