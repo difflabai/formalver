@@ -10,11 +10,37 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 fail=0
+proj="$root/projects/near-approval"
+
+# Detect drift against the selected source on ordinary PRs, before the
+# weekly run spends time rebuilding each mutant. No checkout is modified.
+for suite in kani near-tests; do
+  for p in "$proj"/"$suite"/mutants/*.patch; do
+    if ! git -C "$proj/source-mirror" apply --check --directory=contracts/approval "$p"; then
+      echo "FAIL  $p no longer applies to the selected source" >&2
+      fail=1
+    fi
+  done
+done
 
 # fake <dir> <name> <exit code> <output>: writes an executable stand-in.
 fake() {
   mkdir -p "$1"
-  printf '#!/bin/sh\ncat <<'"'"'OUT'"'"'\n%s\nOUT\nexit %s\n' "$4" "$3" >"$1/$2"
+  {
+    echo '#!/bin/sh'
+    # Let each fixture exercise its intended mutant verdict after the
+    # control succeeds, also checking the temporary tree has its facts.
+    if [ "$2" = cargo ]; then
+      cat <<'CONTROL'
+test -s ../prolog/extracted/code_facts.pl || exit 2
+if cmp -s "$CLEAN_CORE" ../source-mirror/contracts/approval/core/src/lib.rs; then
+  echo 'test result: ok. 31 passed; 0 failed'
+  exit 0
+fi
+CONTROL
+    fi
+    printf "cat <<'OUT'\n%s\nOUT\nexit %s\n" "$4" "$3"
+  } >"$1/$2"
   chmod +x "$1/$2"
 }
 base_path=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -34,7 +60,26 @@ check() {
   if [ "$got" = "$2" ]; then echo "ok    $1: $got"; else echo "FAIL  $1: got '$got', want '$2'"; fail=1; fi
 }
 
-mkdir -p "$t/none"
+export CLEAN_CORE="$proj/source-mirror/contracts/approval/core/src/lib.rs"
+# Even a genuine failing test in a broken control must stop the run before
+# the mutant verdicts. The same applies when the tool itself is missing.
+for rc in 101 127; do
+  mkdir -p "$t/control"
+  printf '#!/bin/sh\n' > "$t/control/cargo"
+  if [ "$rc" = 101 ]; then
+    echo 'echo "test result: FAILED. 0 passed; 1 failed"' >> "$t/control/cargo"
+  fi
+  echo "exit $rc" >> "$t/control/cargo"
+  chmod +x "$t/control/cargo"
+  out=$(PATH="$t/control:$base_path" "$root/tools/scripts/run-mutants.sh" near-approval '01-*' 2>&1)
+  if [ "$?" -ne 2 ] || [[ "$out" != *"unpatched plain suite failed"* || "$out" == *"01-"* ]]; then
+    echo "FAIL  broken control ($rc) did not stop the run"
+    fail=1
+  else
+    echo "ok    broken control ($rc) stopped the run"
+  fi
+done
+fake "$t/none" cargo 127 ''
 check "cargo and kani missing" "ERROR ERROR" "$t/none" "$t/none/kani"
 
 fake "$t/build" cargo 101 'error: could not compile `approval-core`'

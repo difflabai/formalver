@@ -23,6 +23,7 @@ all="plain loops kani tla lean prolog near_unit sandbox verus"
 expect "" $p/strategy.md $p/kani/RESULTS.md README.md
 expect "verus" $p/status.toml
 expect "" tools/scripts/check-pin.sh tools/scripts/check-status.sh tools/scripts/test-check-status.sh
+expect "" tools/scripts/check-kani-record.py tools/scripts/test-check-kani-record.sh
 expect "" .github/approval-seen tools/scripts/record-approval-check.sh tools/scripts/test-record-approval-check.sh
 expect "" tools/scripts/approval-changed.sh tools/scripts/test-approval-changed.sh .github/workflows/near-approval-watch.yml
 expect "" docs/architecture.svg projects/near-approval/lean/docs/diagram.png .github/CODEOWNERS
@@ -30,9 +31,11 @@ expect "" projects/ironclaw/verus/src/lib.rs
 expect "prolog" projects/near-approval/prolog/requirements/r.pl README.md .gitignore
 expect "" tools/upstream-watch.toml tools/scripts/upstream-watch.sh
 expect "verus" $p/verus/src/lib.rs $p/verus/mutants.toml tools/scripts/run-verus.sh tools/scripts/get-verus.sh tools/scripts/erasure-check.py
+expect "verus" tools/scripts/check-verus-trust.py tools/scripts/test-verus-guards.py
 expect "" # no changes
 expect "near_unit" $p/near-tests/tests/shell.rs $p/wasm-surface.expected tools/scripts/wasm-surface.sh
-expect "" $p/near-tests/mutants/m01.patch $p/near-tests/run-mutants.sh
+expect "plain" $p/near-tests/mutants/m01.patch
+expect "" $p/near-tests/run-mutants.sh
 expect "prolog near_unit" $p/prolog/extracted/api_facts.pl
 expect "sandbox" $p/sandbox/tests/runtime.rs $p/conformance/traces/prolog.txt $p/deploy-checks/check_deployment.py
 expect "prolog sandbox" $p/prolog/verification/verifier_rules.pl

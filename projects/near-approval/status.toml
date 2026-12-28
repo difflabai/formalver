@@ -2,24 +2,26 @@
 name = "near-approval"
 upstream = "https://github.com/difflabai/trust-framework"
 upstream_path = "contracts/approval"
-pinned_commit = "01d55a76e5199b940d7d01c04b54b0e7846a1de0"   # trust-framework main (2026-12-08): weekly security-review dependency updates (PR #34). core/src/lib.rs and contract/src/lib.rs identical to 249f932
+pinned_commit = "bd6ca4489ded21376a708245ed3799003eec5f2d"   # trust-framework main (2026-12-13), serde_json 1.0.157 (trust-framework#35). Only Cargo.lock changed under contracts/approval since 01d55a7.
 last_reviewed = "2026-12-11"
-verus_min_verified = 95     # M5 path A (2026-10-20): twin + property lemmas; run-verus.sh fails below it
+verus_min_verified = 100    # M5 path A: twin + property lemmas (95 on 2026-10-20; lemma_hist split by operation on 2026-12-25); run-verus.sh fails below it
 mc1_state_floor = 51568     # recorded at M4 (2026-10-11); MC-1 fails below it
 # RT-CODEHASH: `cargo near build reproducible-wasm` of the pin (sandbox job
 # asserts it; recompute on every pin bump). Take it from trust-framework's
 # `reproducible wasm` job on the pinned main commit: the build metadata names
 # the commit, so a PR-head build of the same source hashes differently.
 # sandbox/results/RT-CODEHASH.json records the same build and moves with it.
-reproducible_wasm_sha256 = "de736498f64bc8969cbf48db7d9eaaff3ec2112ed6a6ce7f5cd5757ecc63825a"
-reproducible_code_hash = "FyMZf191cGEKfD8MdVjBDuLyGp8H2Wb8mre1iG79cbGu"
+reproducible_wasm_sha256 = "ea0a8bc3ca52dce1b5d9e1f743d57da6f1b5971c3f61f432d92417906d75f16b"
+reproducible_code_hash = "GkbjEaMUwecLHctLwkZBU2pDXGvvfcQR8YErLwPN4duC"
 release_overflow_checks = true  # ASM-COMPILE: check-pin.sh fails unless upstream [profile.release] sets overflow-checks = true
 
 # Status values: unverified | in-progress | verified | verified-with-assumptions | stale
 # Assumption keys: `source` cites where the NEAR behaviour (or tool behaviour) an
 # assumption relies on is specified, checked against [protocol_reference];
 # `arena_excludes` names the near-proof-arena scope exclusions that currently
-# keep a machine-checked model of it out of reach (see near-proofs/).
+# keep a machine-checked model of it out of reach (see near-proofs/). The names
+# are those of the near-transfer-receipt-v1 scope; near-proofs/README.md says
+# what the wider near-chunk-v3 scope changes.
 # Optional property keys (backward-compatible with the ironclaw format), see strategy.md section 12:
 #   id, evidence (proof | model-proof | bounded-proof | model-check | test | review | check), layer, cross,
 #   harness, depends_on (relative to upstream_path), assumptions, blocked_by
@@ -37,25 +39,25 @@ spec_reviewed_at = ""
 [tools]
 lean = "4.34.1"             # release zip, no elan; near-proof-arena's pin
 tla2tools = "1.7.4"         # last stable release; the 1.8.0 asset is a rolling build
-apalache = "0.47.2"
+apalache = "0.63.0"
 kani = "0.68.0"             # built from tag kani-0.68.0; nightly-2026-08-21
 cbmc = "6.11.0"
-verus = "0.2026.10.04.426d8b0"  # weekly release; needs rustup 1.98.1
+verus = "0.2026.12.13.c2ee748"  # weekly release; needs rustup 1.100.1
 scryer_prolog = "0.10.0"     # crates.io, cargo install --locked
 cargo_near = "0.22.0"            # M6 local builds (release binary); the reproducible image pins its own
 near_sandbox = "2.13.4"         # near-workspaces 0.23.0 / near-sandbox 0.3.16 default (M6)
-near_sdk = "5.29.1"         # from source-mirror Cargo.lock
+near_sdk = "5.30.2"         # from source-mirror Cargo.lock
 borsh = "1.8.1"             # from source-mirror Cargo.lock
 
 [protocol_reference]        # what each assumption's `source` was read against
 nomicon_commit = "a013a3fc08bdb50c9f39a1c7f62942bcc3107257"   # near/nearcore master (docs/ is nomicon.io), read 2026-10-09
 nearcore = "2.13.4"          # near-sandbox 2.13.4, commit 44f7ae6cd7ef08bab604e20a473bf77e35d4c993: what the RT-* tests ran on (M6)
 protocol_version = "86"       # ditto (RPC status of the sandbox)
-near_proof_arena = "cb16c4090a82a6179d8e1a23d6e83e74e9d5d017"  # contract v1; tools/upstream-watch.toml tracks changes
+near_proof_arena = "58fed3fa37cc1399c00e4f8f4121e90db72e08c6"  # contract v1; tools/upstream-watch.toml tracks changes
 
 [source_hashes]             # sha256 at pinned_commit; check-pin.sh recomputes
 "Cargo.toml" = "1cbed4b212bec393ad67cdd2179357355a6b137694c1b604638b2f3e6ee382af"
-"Cargo.lock" = "f2caeb98e981a7579aac8abfdff9a25b9580023e9118560ce56b7a59fddf104d"
+"Cargo.lock" = "19bc037b9e8b8786414bdae1715480def3d6c27eb5ff7a0e9c77bd1e495ee24a"
 "README.md" = "7058851f9e115db794cb27b9baab34a3ead313184401358c4ddc2c2731133252"
 "core/Cargo.toml" = "86b3fe15cd85d92405c4896d53227132bdd9fa4d6510f6481b713b89748aeca0"
 "core/src/lib.rs" = "b7528a6e54ce5f72bccf6cb3a40bf010f6b5a59b4627a1be6e1102396e5eefed"

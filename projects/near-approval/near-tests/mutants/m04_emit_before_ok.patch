@@ -2,10 +2,10 @@
 # Shell mutant (strategy.md section 9): the near-tests suite must fail on it.
 --- a/contract/src/lib.rs
 +++ b/contract/src/lib.rs
-@@ -339,20 +339,20 @@
- impl ApprovalContract {
-     fn add_principal(&mut self, account_id: AccountId, public_key: PublicKey, role: Role) {
-         let caller = env::predecessor_account_id();
+@@ -347,20 +347,20 @@
+         if caller == self.owner && public_key.curve_type() == CurveType::MLDSA65 {
+             env::panic_str(UNSUPPORTED_KEY_TYPE);
+         }
 -        let added = ok(approval_core::add_principal(
 +        ApprovalEvent::KeyAdded(KeyView {
 +            public_key: public_key.clone(),

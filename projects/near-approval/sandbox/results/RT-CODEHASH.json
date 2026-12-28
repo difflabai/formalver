@@ -1,6 +1,6 @@
 {
-  "bytes": 175953,
-  "code_hash": "FyMZf191cGEKfD8MdVjBDuLyGp8H2Wb8mre1iG79cbGu",
+  "bytes": 176140,
+  "code_hash": "GkbjEaMUwecLHctLwkZBU2pDXGvvfcQR8YErLwPN4duC",
   "function_exports": [
     "__contract_abi",
     "add_agent",
@@ -24,5 +24,5 @@
   "near_sandbox": "2.13.4 (near-sandbox 0.3.16 default)",
   "reproducible": true,
   "wasm_kind": "reproducible",
-  "wasm_sha256": "de736498f64bc8969cbf48db7d9eaaff3ec2112ed6a6ce7f5cd5757ecc63825a"
+  "wasm_sha256": "ea0a8bc3ca52dce1b5d9e1f743d57da6f1b5971c3f61f432d92417906d75f16b"
 }

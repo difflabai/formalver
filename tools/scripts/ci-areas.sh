@@ -30,12 +30,14 @@ else
       "$p"/status.toml) add="verus" ;;
       # Checked by the pin job alone (pin and status-lint).
       "$s"/check-pin.sh | "$s"/check-status.sh | "$s"/test-check-status.sh) add="" ;;
+      # shared-pool's local Kani record check (shared-pool.yml kani-record).
+      "$s"/check-kani-record.py | "$s"/test-check-kani-record.sh) add="" ;;
       # A recording PR only advances the already-successful schedule baseline.
       .github/approval-seen | "$s"/record-approval-check.sh | "$s"/test-record-approval-check.sh | "$s"/approval-changed.sh | "$s"/test-approval-changed.sh | .github/workflows/near-approval-watch.yml) add="" ;;
       # The weekly upstream watch.
       "$s"/upstream-watch.sh | tools/upstream-watch.toml) add="" ;;
       # M5: the verified twin, its canary, mutants and erasure check.
-      "$p"/verus/* | "$s"/run-verus.sh | "$s"/get-verus.sh | "$s"/erasure-check.py) add="verus" ;;
+      "$p"/verus/* | "$s"/run-verus.sh | "$s"/get-verus.sh | "$s"/erasure-check.py | "$s"/check-verus-trust.py | "$s"/test-verus-guards.py) add="verus" ;;
       # Mutant definitions: the weekly mutants job, and plain's self-test.
       "$p"/kani/mutants/* | "$s"/run-mutants.sh | "$s"/test-run-mutants.sh) add="plain" ;;
       # U-1 loop bounds.
@@ -56,7 +58,9 @@ else
       "$p"/prolog/* | "$s"/run-prolog.sh | "$s"/run-mc3.sh | "$s"/tla-facts.py) add="prolog" ;;
       "$s"/mc3.py) add="prolog lean" ;;
       # M3: the shell tests and the wasm surface.
-      "$p"/near-tests/mutants/* | "$p"/near-tests/run-mutants.sh) add="" ;;
+      # The plain job checks every core and shell patch against the pin.
+      "$p"/near-tests/mutants/*) add="plain" ;;
+      "$p"/near-tests/run-mutants.sh) add="" ;;
       "$p"/near-tests/* | "$p"/wasm-surface.expected | "$s"/wasm-surface.sh) add="near_unit" ;;
       "$s"/get-cargo-near.sh) add="near_unit sandbox" ;;
       # M6/M7: the sandbox suite, its traces and the deploy checks it

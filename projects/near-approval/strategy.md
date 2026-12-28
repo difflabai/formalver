@@ -10,9 +10,9 @@ readable per request or as a paged log.
 
 | | |
 |---|---|
-| Pinned commit | `01d55a76e5199b940d7d01c04b54b0e7846a1de0`, trust-framework `main` (2026-12-08). Weekly security-review dependency updates. `core/src/lib.rs` and `contract/src/lib.rs` are identical to `249f932`. `contract/Cargo.toml` (`near-sdk` 5.30.2), `sandbox/Cargo.toml` (`near-workspaces` 0.24) and `Cargo.lock` changed, and the reproducible wasm hash changed because the build records the commit and the dependencies. Previous pins: `249f932`, `af2c704`, `18f57cb`, `8635ca7`, `3426c92`, `5736251`. |
-| Crates | `approval-core` (`core/src/lib.rs`, 749 lines incl. docs). A dependency-free state machine, generic over account `A` and key `K`, holding *all* authorization and transition logic. `approval-contract` (`contract/src/lib.rs`, 976 lines incl. tests). A near-sdk 5.29 shell: env → `Caller`, `Store` over `LookupMap`, NEP-297 events, JSON views. |
-| In the TCB via `Cargo.lock` | near-sdk 5.30.2, near-sdk-macros 5.30.2, near-sdk-core 4.4.3, near-sdk-env 0.1.9, near-account-id 3.0.0, near-sys 0.4.1, borsh 1.8.1, serde_json 1.0.151 |
+| Pinned commit | `bd6ca4489ded21376a708245ed3799003eec5f2d`, trust-framework `main` (2026-12-13). Only `Cargo.lock` changed in `contracts/approval` since `01d55a7`. The [reproducible Wasm build](https://github.com/difflabai/trust-framework/actions/runs/49158964337/job/151223067428) reflects the new commit and `serde_json` version. Earlier pins include `249f932`, `af2c704`, `18f57cb`, `8635ca7`, `3426c92` and `5736251`. |
+| Crates | `approval-core` (`core/src/lib.rs`, 749 lines incl. docs). A dependency-free state machine, generic over account `A` and key `K`, holding *all* authorization and transition logic. `approval-contract` (`contract/src/lib.rs`, 976 lines incl. tests). A near-sdk 5.30.2 shell: env → `Caller`, `Store` over `LookupMap`, NEP-297 events, JSON views. |
+| In the TCB via `Cargo.lock` | near-sdk 5.30.2, near-sdk-macros 5.30.2, near-sdk-core 4.4.3, near-sdk-env 0.1.9, near-account-id 3.0.0, near-sys 0.4.1, borsh 1.8.1, serde_json 1.0.157 |
 | Mirror | git submodule `projects/near-approval/source-mirror` (same pattern as ironclaw) |
 
 The split is deliberate. Every decision is in `approval-core`, which has no
@@ -20,9 +20,11 @@ dependencies, so Kani and Verus can target **the deployed logic itself**
 rather than a model of it. The shell is thin enough to cover with tests,
 review and wasm inspection.
 
-**Status (2026-12-11, pin `01d55a7`).** Every
-milestone is built and green in CI (M5, Verus path A, since 2026-10-19). What keeps the contract short
-of "fully verified" is the spec sign-off. That review happens after the repos are public, and it is an approval recorded by the contract itself. A testnet demonstration exists (`approvals.difflabai.testnet`, deployed from `081a3a6`) but it is not this pin and it is not locked.
+**Status (2026-12-27, pin `bd6ca44`).** The [unit and differential tests](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931502),
+[Wasm and sandbox checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931472) and [Prolog checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931383)
+passed for the 32 properties that depend on `Cargo.lock`. Those properties remain in progress.
+The contract still needs a recorded specification approval after the repositories become public.
+The testnet demonstration at `approvals.difflabai.testnet` uses `081a3a6` and can be redeployed.
 
 | Layer | Milestone | State |
 |---|---|---|
@@ -44,7 +46,7 @@ named spec reviewer (`[review] spec_reviewer`), and none is recorded. The
 `status-lint` job enforces this. The proofs above pass in CI;
 `status.toml` will say so once that sign-off lands.
 
-**Next.** The spec reviewer signs off after the repos are public, using the approval contract itself (also the `cargo expand` review of SH-9/RD-6). M7's locked deployment is still open: the existing demonstration is not a DEP-1 lock and is not this pin (it needs an archival RPC for VER-2/3). OQ-4, OQ-5, OQ-8, and what (if anything) to submit to near-proof-arena. Buildable without a decision:
+**Next.** The spec reviewer signs off after the repos are public, using the approval contract itself (also the `cargo expand` review of SH-9/RD-6). M7's locked deployment is still open: the existing demonstration is not a DEP-1 lock and is not this pin (it needs an archival RPC for VER-2/3). OQ-4, OQ-5, OQ-8, OQ-11, and what (if anything) to submit to near-proof-arena. Buildable without a decision:
 nothing in this plan. The ASM-IDENT/LINK domain argument is mechanised
 (§18.6.1), leaving ASM-NU trusted, and ASM-TLA-SCOPE no longer backs any
 every-size claim (§18.7). ASM-FINAL, ASM-TOOLS, ASM-OWNER and ASM-DISPLAY stay trusted.
@@ -1180,6 +1182,25 @@ until its review is complete, including when later unrelated upstream commits ar
     should the contract bound `MAX_ACTION_LEN` for them, refuse them at
     registration, or should DEP-1 forbid them? *Answered 2026-10-17: refused
     at registration (trust-framework PR #19), checked by SH-13.*
+11. **OQ-11 (Nomicon at `3d14c010`, read 2026-12-27):** The cited pages now
+    describe protocol versions up to 89, which mainnet runs; the RT-* evidence
+    is from 86. No contract guard breaks, but these statements need a decision.
+    Until then `nomicon_commit` and the watch stay at `a013a3fc`.
+    - *External calls* (protocol 89, ContextAPI and Receipts): a contract `X`
+      can accept a call that no transaction signed. The receipts it creates
+      have signer = predecessor = `X`, so passing the `IndirectCall` guard no
+      longer implies a signed transaction. `signer_account_pk()` panics in
+      them, so `request_action`, `approve` and `reject` still fail. How should
+      ASM-SIGNER, ASM-PRED and F-9 say this, and should an RT-* test on
+      protocol 89 cover it?
+    - *Gas keys* (protocol 85, AccessKey): `GasKeyFullAccess` can do what a
+      full-access key can (ASM-CODE, VER-3), and `GasKeyFunctionCall` has no
+      allowance (ASM-FCKEY, DEP-1.4). `check_deployment.py` raises `KeyError`
+      on a registered gas key, and VER-3's list of current keys misses
+      `GasKeyFullAccess`. DEP-1.2 (no keys after the lock) and VER-3's
+      `AddKey` scan still catch one on `C`. Should both be refused by name?
+    - *Gas limit:* ASM-LIMITS says 300 TGas per call. `max_total_prepaid_gas`
+      is 1 PGas since protocol 83.
 
 ---
 

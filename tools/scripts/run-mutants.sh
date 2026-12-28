@@ -58,16 +58,36 @@ kani_verdict() {
   fi
 }
 
+# A missing code_facts.pl makes facts::facts fail even on unchanged code.
+# Use the same inputs for the control and every mutant. Abort if the control
+# cannot pass, so a broken test fixture never counts as a detected mutation.
+copy_tree() {
+  local tree="$work/tree"
+  rm -rf "$tree" || return 2
+  mkdir -p "$tree/source-mirror/contracts/approval" "$tree/kani" "$tree/prolog/extracted" || return 2
+  cp -r "$proj/source-mirror/contracts/approval/core" "$tree/source-mirror/contracts/approval/" || return 2
+  cp -r "$proj/kani/Cargo.toml" "$proj/kani/src" "$tree/kani/" || return 2
+  if [ -f "$proj/kani/Cargo.lock" ]; then
+    cp "$proj/kani/Cargo.lock" "$tree/kani/" || return 2
+  fi
+  cp "$proj/prolog/extracted/code_facts.pl" "$tree/prolog/extracted/" || return 2
+}
+
+copy_tree || exit 2
+(cd "$work/tree/kani" && cargo test --release -q) >"$work/control.log" 2>&1
+control=$(plain_verdict "$?" "$work/control.log")
+printf '%-42s %s\n' '(unpatched control)' "$control"
+if [ "$control" != survived ]; then
+  tail -n 40 "$work/control.log" >&2
+  echo "unpatched plain suite failed in the mutant tree" >&2
+  exit 2
+fi
+
 fail=0
 printf '%-42s %-14s %-8s %s\n' mutant expect plain kani
 for p in "$proj"/kani/mutants/$glob.patch; do
   name=$(basename "$p" .patch)
-  rm -rf "$work/tree"
-  mkdir -p "$work/tree/source-mirror/contracts/approval"
-  cp -r "$proj/source-mirror/contracts/approval/core" "$work/tree/source-mirror/contracts/approval/"
-  mkdir -p "$work/tree/kani"
-  cp -r "$proj/kani/Cargo.toml" "$proj/kani/src" "$work/tree/kani/"
-  [ -f "$proj/kani/Cargo.lock" ] && cp "$proj/kani/Cargo.lock" "$work/tree/kani/"
+  copy_tree || exit 2
   if ! (cd "$work/tree/source-mirror/contracts/approval" && patch -s -p1 < "$p"); then
     printf '%-42s %s\n' "$name" "PATCH-FAILED"; fail=1; continue
   fi
