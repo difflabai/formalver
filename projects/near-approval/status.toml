@@ -19,7 +19,9 @@ release_overflow_checks = true  # ASM-COMPILE: check-pin.sh fails unless upstrea
 # Assumption keys: `source` cites where the NEAR behaviour (or tool behaviour) an
 # assumption relies on is specified, checked against [protocol_reference];
 # `arena_excludes` names the near-proof-arena scope exclusions that currently
-# keep a machine-checked model of it out of reach (see near-proofs/).
+# keep a machine-checked model of it out of reach (see near-proofs/). The names
+# are those of the near-transfer-receipt-v1 scope; near-proofs/README.md says
+# what the wider near-chunk-v3 scope changes.
 # Optional property keys (backward-compatible with the ironclaw format), see strategy.md section 12:
 #   id, evidence (proof | model-proof | bounded-proof | model-check | test | review | check), layer, cross,
 #   harness, depends_on (relative to upstream_path), assumptions, blocked_by
@@ -51,7 +53,7 @@ borsh = "1.8.1"             # from source-mirror Cargo.lock
 nomicon_commit = "a013a3fc08bdb50c9f39a1c7f62942bcc3107257"   # near/nearcore master (docs/ is nomicon.io), read 2026-10-09
 nearcore = "2.13.4"          # near-sandbox 2.13.4, commit 44f7ae6cd7ef08bab604e20a473bf77e35d4c993: what the RT-* tests ran on (M6)
 protocol_version = "86"       # ditto (RPC status of the sandbox)
-near_proof_arena = "cb16c4090a82a6179d8e1a23d6e83e74e9d5d017"  # contract v1; tools/upstream-watch.toml tracks changes
+near_proof_arena = "58fed3fa37cc1399c00e4f8f4121e90db72e08c6"  # contract v1; tools/upstream-watch.toml tracks changes
 
 [source_hashes]             # sha256 at pinned_commit; check-pin.sh recomputes
 "Cargo.toml" = "1cbed4b212bec393ad67cdd2179357355a6b137694c1b604638b2f3e6ee382af"

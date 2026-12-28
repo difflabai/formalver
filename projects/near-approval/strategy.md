@@ -46,7 +46,7 @@ named spec reviewer (`[review] spec_reviewer`), and none is recorded. The
 `status-lint` job enforces this. The proofs above pass in CI;
 `status.toml` will say so once that sign-off lands.
 
-**Next.** The spec reviewer signs off after the repos are public, using the approval contract itself (also the `cargo expand` review of SH-9/RD-6). M7's locked deployment is still open: the existing demonstration is not a DEP-1 lock and is not this pin (it needs an archival RPC for VER-2/3). OQ-4, OQ-5, OQ-8, and what (if anything) to submit to near-proof-arena. Buildable without a decision:
+**Next.** The spec reviewer signs off after the repos are public, using the approval contract itself (also the `cargo expand` review of SH-9/RD-6). M7's locked deployment is still open: the existing demonstration is not a DEP-1 lock and is not this pin (it needs an archival RPC for VER-2/3). OQ-4, OQ-5, OQ-8, OQ-11, and what (if anything) to submit to near-proof-arena. Buildable without a decision:
 nothing in this plan. The ASM-IDENT/LINK domain argument is mechanised
 (§18.6.1), leaving ASM-NU trusted, and ASM-TLA-SCOPE no longer backs any
 every-size claim (§18.7). ASM-FINAL, ASM-TOOLS, ASM-OWNER and ASM-DISPLAY stay trusted.
@@ -1182,6 +1182,25 @@ until its review is complete, including when later unrelated upstream commits ar
     should the contract bound `MAX_ACTION_LEN` for them, refuse them at
     registration, or should DEP-1 forbid them? *Answered 2026-10-17: refused
     at registration (trust-framework PR #19), checked by SH-13.*
+11. **OQ-11 (Nomicon at `3d14c010`, read 2026-12-27):** The cited pages now
+    describe protocol versions up to 89, which mainnet runs; the RT-* evidence
+    is from 86. No contract guard breaks, but these statements need a decision.
+    Until then `nomicon_commit` and the watch stay at `a013a3fc`.
+    - *External calls* (protocol 89, ContextAPI and Receipts): a contract `X`
+      can accept a call that no transaction signed. The receipts it creates
+      have signer = predecessor = `X`, so passing the `IndirectCall` guard no
+      longer implies a signed transaction. `signer_account_pk()` panics in
+      them, so `request_action`, `approve` and `reject` still fail. How should
+      ASM-SIGNER, ASM-PRED and F-9 say this, and should an RT-* test on
+      protocol 89 cover it?
+    - *Gas keys* (protocol 85, AccessKey): `GasKeyFullAccess` can do what a
+      full-access key can (ASM-CODE, VER-3), and `GasKeyFunctionCall` has no
+      allowance (ASM-FCKEY, DEP-1.4). `check_deployment.py` raises `KeyError`
+      on a registered gas key, and VER-3's list of current keys misses
+      `GasKeyFullAccess`. DEP-1.2 (no keys after the lock) and VER-3's
+      `AddKey` scan still catch one on `C`. Should both be refused by name?
+    - *Gas limit:* ASM-LIMITS says 300 TGas per call. `max_total_prepaid_gas`
+      is 1 PGas since protocol 83.
 
 ---
 
