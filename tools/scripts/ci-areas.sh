@@ -35,7 +35,7 @@ else
       # The weekly upstream watch.
       "$s"/upstream-watch.sh | tools/upstream-watch.toml) add="" ;;
       # M5: the verified twin, its canary, mutants and erasure check.
-      "$p"/verus/* | "$s"/run-verus.sh | "$s"/get-verus.sh | "$s"/erasure-check.py) add="verus" ;;
+      "$p"/verus/* | "$s"/run-verus.sh | "$s"/get-verus.sh | "$s"/erasure-check.py | "$s"/check-verus-trust.py | "$s"/test-verus-guards.py) add="verus" ;;
       # Mutant definitions: the weekly mutants job, and plain's self-test.
       "$p"/kani/mutants/* | "$s"/run-mutants.sh | "$s"/test-run-mutants.sh) add="plain" ;;
       # U-1 loop bounds.

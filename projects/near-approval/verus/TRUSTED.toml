@@ -1,8 +1,9 @@
 # What the verified twin takes on trust (strategy.md §7 hygiene gate). Every
 # `assume_specification`, `external_type_specification` and trusted impl in
 # src/trusted.rs has an entry here, and each entry maps to an ASM ID.
-# run-verus.sh fails if `assume`, `admit`, `external_body` or
-# `assume_specification` appears anywhere else in src/.
+# run-verus.sh fails if `assume`, `admit`, `external_body`,
+# `assume_specification` or a `#[verifier::assume_...]` attribute appears
+# anywhere else in src/.
 
 [[trusted]]
 item = "external_type_specification for Role, Principal, Caller, BlockTime, Approval, Rejection, ActionRequest, RequestStatus, ApprovalProof, ProofRevocations, ApprovalError, MemStore"
@@ -33,11 +34,6 @@ why = "std spec missing from vstd: String != &str compares characters."
 item = "assume_specification Option::filter"
 asm = "ASM-TOOLS"
 why = "std spec missing from vstd: keeps the value iff the predicate returns true."
-
-[[trusted]]
-item = "assume_specification Option<&T>::copied, <slice::Iter as Iterator>::position"
-asm = "ASM-TOOLS"
-why = "std specs missing from vstd; used by MemStore only (not deployed)."
 
 # Hypotheses, not assumptions: the core functions `require` these, so they
 # are discharged per instantiation (on-chain: near_sdk::AccountId and

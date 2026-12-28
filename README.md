@@ -57,7 +57,7 @@ git submodule update --init projects/near-approval/source-mirror
 ./tools/scripts/check-pin.sh near-approval           # submodule = pinned_commit, file hashes match
 ```
 
-Needs Rust (`RUST_TOOLCHAIN` in `tools/versions.env`), Python 3.11+, and Java 17+ for TLA+.
+Needs Rust (`RUST_TOOLCHAIN` in `tools/versions.env`), Python 3.11+, and Java 21+ for TLA+. Set `JAVA_HOME` to the JDK directory and put `$JAVA_HOME/bin` first on `PATH` so Apalache and TLC use the same JVM.
 
 ### Kani: the real core, bounded ([strategy §6](projects/near-approval/strategy.md))
 

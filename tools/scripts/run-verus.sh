@@ -94,11 +94,11 @@ else
     fail=1
 fi
 
-# Hygiene: trusted constructs live in src/trusted.rs only (TRUSTED.toml).
-if grep -nE '\b(assume|admit)\(|external_(body|type_specification|fn_specification)|assume_specification' \
-    $(find "$VERUS_DIR/src" -name '*.rs' ! -name trusted.rs) > "$LOG_DIR/hygiene.log"; then
+# The tests exercise the erasure and trust checks independently of Verus.
+python3 -I "$SCRIPT_DIR/test-verus-guards.py"
+if ! python3 -I "$SCRIPT_DIR/check-verus-trust.py" "$VERUS_DIR/src" > "$LOG_DIR/hygiene.log" 2>&1; then
     cat "$LOG_DIR/hygiene.log"
-    echo "::error::verus: trusted construct outside src/trusted.rs"
+    echo "::error::verus: trusted constructs outside src/trusted.rs or unreadable sources"
     fail=1
 else
     echo "verus: hygiene ok (trusted constructs only in src/trusted.rs)"
