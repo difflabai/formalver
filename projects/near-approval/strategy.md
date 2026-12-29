@@ -20,9 +20,9 @@ dependencies, so Kani and Verus can target **the deployed logic itself**
 rather than a model of it. The shell is thin enough to cover with tests,
 review and wasm inspection.
 
-**Status (2026-12-27, pin `bd6ca44`).** The [unit and differential tests](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931502),
-[Wasm and sandbox checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931472) and [Prolog checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931383)
-passed for the 32 properties that depend on `Cargo.lock`. Those properties remain in progress.
+**Status (2026-12-28, pin `cf70437`).** The unit and differential tests, Wasm and sandbox checks and Prolog checks
+for the 32 properties that depend on `Cargo.lock` ran on this pin in [PR #43](https://github.com/difflabai/formalver/pull/43/checks).
+Those properties remain in progress.
 The contract still needs a recorded specification approval after the repositories become public.
 The testnet demonstration at `approvals.difflabai.testnet` uses `081a3a6` and can be redeployed.
 
@@ -910,19 +910,17 @@ review).**
   demo, RT-RESET), `trace.rs` (RT-TRACE). Tests that record an outcome write
   `results/<ID>.json`; the observations are copied into the `observed` field
   of the matching `[assumptions]` entries.
-- **Wasm under test:** the reproducible build of the pin, sha256
-  `3f48c2f2b121d359507ebc696c8a402e2ae7cba1c57552a5e18c49a65761bde9`,
-  `code_hash` `5G334oPHzjDvPLXKUSstbaf3BzUPaj1sWZnDhy5Baauv`, built with the
-  pinned `sourcescan/cargo-near:0.22.0-rust-1.97.0` image and cargo-near's
-  NEP-330 environment (`reproducible-manual`; the container needed a proxy).
-  Every test also passes on the non-reproducible host build (`ffdbb5a7…`).
+- **Wasm under test:** the reproducible build of the pin. `status.toml` and
+  `results/RT-CODEHASH.json` hold its hashes, and the mirror's
+  `contract/Cargo.toml` pins the build image. `reproducible-manual` runs the
+  same build where the container needs a proxy. On 2026-10-15 every test also
+  passed on a non-reproducible host build (`ffdbb5a7…`).
 - **RT-TRACE inputs** are checked in under `conformance/traces/`
   (`sandbox/scripts/gen-traces.sh`): `prolog.txt` (10 × 80 calls from
   `step/4`) and `core-random.txt` (the 200 random sequences, 30 calls each,
   from `kani/src/trace.rs`). Each step is compared with the trace file and
-  with the real core run on the host (see RT-TRACE in §5.9). The full run
-  (210 traces, 6,800 steps) passed on the reproducible wasm in 632 s with
-  `RT_TRACE_JOBS=6`.
+  with the real core run on the host (see RT-TRACE in §5.9). The full run is
+  210 traces, 6,800 steps; on 2026-10-15 it took 632 s with `RT_TRACE_JOBS=6`.
 - **Recorded outcomes:** see §5.9 (RT-METATX, RT-REVERT, RT-BATCH) and §5.8
   (SH-10). The event of a failed receipt **does** survive in its outcome
   (out of gas after the emit, `LackBalanceForState`, a failed batch), so

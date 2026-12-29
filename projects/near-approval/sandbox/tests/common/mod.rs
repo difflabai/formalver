@@ -119,12 +119,23 @@ pub fn record(id: &str, value: Value) {
     }
 }
 
+/// The node version `record` writes, which `sandbox` checks against the running
+/// node. To run on another node, set `NEAR_SANDBOX_VERSION` to its version as
+/// well as `NEAR_SANDBOX_BIN_PATH`.
 pub fn near_workspaces_sandbox_version() -> String {
     std::env::var("NEAR_SANDBOX_VERSION").unwrap_or_else(|_| "2.14.1 (near-sandbox 0.4.2 default)".into())
 }
 
 pub async fn sandbox() -> Worker<Sandbox> {
-    near_workspaces::sandbox().await.expect("start near-sandbox")
+    let worker = near_workspaces::sandbox().await.expect("start near-sandbox");
+    let node = worker.status().await.expect("node status").version.version;
+    let expected = near_workspaces_sandbox_version();
+    assert_eq!(
+        Some(node.as_str()),
+        expected.split(' ').next(),
+        "the running node is not the recorded near-sandbox (NEAR_SANDBOX_BIN_PATH, NEAR_SANDBOX_VERSION)"
+    );
+    worker
 }
 
 /// The text of a failed call: either the transaction was rejected before
