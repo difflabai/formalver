@@ -53,7 +53,7 @@ the pin above and `near_proof_arena` in `projects/near-approval/status.toml`.
   `failure_paths_and_rollback`, `non_transfer_actions` or
   `delayed_receipt_queue`, but it rejects any contract with a float type or
   opcode (`e.wasm_alpha`). The pinned `approval_contract.wasm` (sha256
-  `ea0a8bc3...`) has 33 float opcodes in 8 of its 486 functions, so a chunk
+  `becafae6...`) has 33 float opcodes in 8 of its 483 functions, so a chunk
   that calls it is out of scope. `block_finality` (ASM-TIME, ASM-FINAL) and
   global contracts (ASM-CODE) are still excluded.
 - *Look again when* a signed scope drops `float_wasm_and_curve_host_functions`.

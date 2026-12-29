@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Print a sha256-checked near-sandbox 2.13.4 binary, and drop any copy the
+# Print a sha256-checked near-sandbox 2.14.1 binary, and drop any copy the
 # near-sandbox crate cached before rustls-webpki 0.103.16.
 #
 # near-workspaces downloads in its build script, before tests run, and reuses
 # that file with no hash check. Export the printed path as NEAR_SANDBOX_BIN_PATH
-# before `cargo test`. Hashes match trust-framework scripts/near/sandbox.sh
-# (recorded 2026-10-19). The pinned mirror does not have that script yet.
+# before `cargo test`. Hashes match the pinned mirror's scripts/near/sandbox.sh
+# (recorded 2026-12-25).
 set -euo pipefail
 
-VER=2.13.4
+VER=2.14.1
 MARK=rustls-webpki-0.103.16
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 CACHE=${SANDBOX_BIN_CACHE:-"$HOME/.cache/formalver/near-sandbox"}
 
 pinned_sha256() {
   case "$1" in
-    Darwin-arm64) echo 158cedb02e5a83d51b47c16e13cd04a84abf493f1f38688ee257cb0263450631 ;;
-    Linux-x86_64) echo 5690a4635172263cf026683f75965cac09dd916912584f12709974fed620163f ;;
-    Linux-aarch64) echo edd77d6d28b960852243fc6f45656c97a7976fc2b3cfe53cda89324a6804bd30 ;;
+    Darwin-arm64) echo 97b9751bf1b3ed22d64c5308040213622e699a5753cc4d4cb8dca5bdb4fbaef8 ;;
+    Linux-x86_64) echo 975647b7226e19a9a225c7e6252724260594d1637980fea757f8b583080466ff ;;
+    Linux-aarch64) echo 89f65e26a7c344ddfcafb239bc844810610934a305fe0bdecec76229ef09f85a ;;
     *) echo "" ;;
   esac
 }

@@ -32,16 +32,16 @@ The sandbox checks lockfile compatibility before installing tools or building Wa
 
 ## near-approval
 
-Pin [`bd6ca4489ded21376a708245ed3799003eec5f2d`](https://github.com/difflabai/trust-framework/commit/bd6ca4489ded21376a708245ed3799003eec5f2d) from trust-framework `main` (2026-12-13). In `contracts/approval` only `Cargo.lock` changed since `01d55a7`. The new lockfile uses `serde_json` 1.0.157.
+Pin [`cf704370d800a809eca3fe48a0a8d0a406effb7a`](https://github.com/difflabai/trust-framework/commit/cf704370d800a809eca3fe48a0a8d0a406effb7a) from trust-framework `main` (2026-12-28). In `contracts/approval` only `Cargo.lock` and `contract/Cargo.toml` changed since `bd6ca44`: near-sdk 5.32.1, and Rust 1.100.1 with cargo-near 0.24.0 in the reproducible build image.
 
-The upstream [reproducible build](https://github.com/difflabai/trust-framework/actions/runs/49158964337/job/151223067428) produced this Wasm artifact. The sandbox job checks that a fresh build matches it.
+The upstream [reproducible build](https://github.com/difflabai/trust-framework/actions/runs/52381269604/job/162022158914) produced this Wasm artifact. The sandbox job checks that a fresh build matches it.
 
 | | |
 |---|---|
-| sha256 | `ea0a8bc3ca52dce1b5d9e1f743d57da6f1b5971c3f61f432d92417906d75f16b` |
-| NEAR code hash | `GkbjEaMUwecLHctLwkZBU2pDXGvvfcQR8YErLwPN4duC` |
+| sha256 | `becafae6aae5884c37d351cd7e1e14206838545a248f68559a7daaeb0aa77c87` |
+| NEAR code hash | `DqmynzPm8xo1U7kiee6MKTeRni6XcXWnvPV2Kss2fpvi` |
 
-The build records the commit. The previous build of `01d55a7` has NEAR code hash `FyMZf191cGEKfD8MdVjBDuLyGp8H2Wb8mre1iG79cbGu`.
+The build records the commit. The previous build of `bd6ca44` has NEAR code hash `GkbjEaMUwecLHctLwkZBU2pDXGvvfcQR8YErLwPN4duC`.
 
 `approvals.difflabai.testnet` is a demonstration, owned by `difflabai.testnet`, deployed from `081a3a6`. Its code hash is `5G334oPHzjDvPLXKUSstbaf3BzUPaj1sWZnDhy5Baauv`. The account still has a full-access key, so it can be redeployed. It is not this pin, and a matching code hash on one read is not a lock.
 

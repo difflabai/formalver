@@ -14,7 +14,7 @@
 #                                         under its pinned name; HTTPS_PROXY and
 #                                         CARGO_HTTP_CAINFO are passed through (they
 #                                         are not embedded in the wasm). The NEP-330
-#                                         environment is the one cargo-near 0.22.0
+#                                         environment is the one cargo-near 0.24.0
 #                                         sets (seen with `cargo near --teach-me`).
 #
 # Prints the sha256 (hex) and NEAR code_hash (base58) of the result.

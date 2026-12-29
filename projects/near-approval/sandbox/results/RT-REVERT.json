@@ -15,7 +15,7 @@
       "logs_on_C": 1
     }
   },
-  "near_sandbox": "2.13.4 (near-sandbox 0.3.16 default)",
+  "near_sandbox": "2.14.1 (near-sandbox 0.4.2 default)",
   "out_of_gas": {
     "event_survives_in_failed_outcome": true,
     "min_success_gas_tgas_approx": 0.9,
@@ -83,6 +83,11 @@
       {
         "failure": "Exceeded the prepaid gas.",
         "fraction_of_min": "27/40",
+        "logs_on_C": 1
+      },
+      {
+        "failure": "Exceeded the prepaid gas.",
+        "fraction_of_min": "26/40",
         "logs_on_C": 0
       }
     ]

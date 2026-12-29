@@ -120,7 +120,7 @@ pub fn record(id: &str, value: Value) {
 }
 
 pub fn near_workspaces_sandbox_version() -> String {
-    std::env::var("NEAR_SANDBOX_VERSION").unwrap_or_else(|_| "2.13.4 (near-sandbox 0.3.16 default)".into())
+    std::env::var("NEAR_SANDBOX_VERSION").unwrap_or_else(|_| "2.14.1 (near-sandbox 0.4.2 default)".into())
 }
 
 pub async fn sandbox() -> Worker<Sandbox> {

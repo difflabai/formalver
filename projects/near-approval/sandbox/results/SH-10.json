@@ -12,7 +12,7 @@
   "get_request": "success",
   "get_request_count": "success",
   "get_revocation": "success",
-  "near_sandbox": "2.13.4 (near-sandbox 0.3.16 default)",
+  "near_sandbox": "2.14.1 (near-sandbox 0.4.2 default)",
   "new": "Smart contract panicked: Method new doesn't accept deposit",
   "reject": "Smart contract panicked: Method reject doesn't accept deposit",
   "request_action": "Smart contract panicked: Method request_action doesn't accept deposit",
