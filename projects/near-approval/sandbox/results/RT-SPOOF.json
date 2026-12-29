@@ -1,5 +1,5 @@
 {
-  "near_sandbox": "2.13.4 (near-sandbox 0.3.16 default)",
+  "near_sandbox": "2.14.1 (near-sandbox 0.4.2 default)",
   "spoofer_receipt_status": "success",
   "ver1": {
     "copy_from_spoofer": "reject",

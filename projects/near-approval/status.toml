@@ -2,7 +2,7 @@
 name = "near-approval"
 upstream = "https://github.com/difflabai/trust-framework"
 upstream_path = "contracts/approval"
-pinned_commit = "bd6ca4489ded21376a708245ed3799003eec5f2d"   # trust-framework main (2026-12-13), serde_json 1.0.157 (trust-framework#35). Only Cargo.lock changed under contracts/approval since 01d55a7.
+pinned_commit = "cf704370d800a809eca3fe48a0a8d0a406effb7a"   # trust-framework main (2026-12-28), near-sdk 5.32.1 and the Rust 1.100.1 build image (trust-framework#38). Only Cargo.lock and contract/Cargo.toml changed under contracts/approval since bd6ca44.
 last_reviewed = "2026-12-11"
 verus_min_verified = 100    # M5 path A: twin + property lemmas (95 on 2026-10-20; lemma_hist split by operation on 2026-12-25); run-verus.sh fails below it
 mc1_state_floor = 51568     # recorded at M4 (2026-10-11); MC-1 fails below it
@@ -11,8 +11,8 @@ mc1_state_floor = 51568     # recorded at M4 (2026-10-11); MC-1 fails below it
 # `reproducible wasm` job on the pinned main commit: the build metadata names
 # the commit, so a PR-head build of the same source hashes differently.
 # sandbox/results/RT-CODEHASH.json records the same build and moves with it.
-reproducible_wasm_sha256 = "ea0a8bc3ca52dce1b5d9e1f743d57da6f1b5971c3f61f432d92417906d75f16b"
-reproducible_code_hash = "GkbjEaMUwecLHctLwkZBU2pDXGvvfcQR8YErLwPN4duC"
+reproducible_wasm_sha256 = "becafae6aae5884c37d351cd7e1e14206838545a248f68559a7daaeb0aa77c87"
+reproducible_code_hash = "DqmynzPm8xo1U7kiee6MKTeRni6XcXWnvPV2Kss2fpvi"
 release_overflow_checks = true  # ASM-COMPILE: check-pin.sh fails unless upstream [profile.release] sets overflow-checks = true
 
 # Status values: unverified | in-progress | verified | verified-with-assumptions | stale
@@ -44,25 +44,25 @@ kani = "0.68.0"             # built from tag kani-0.68.0; nightly-2026-08-21
 cbmc = "6.11.0"
 verus = "0.2026.12.13.c2ee748"  # weekly release; needs rustup 1.100.1
 scryer_prolog = "0.10.0"     # crates.io, cargo install --locked
-cargo_near = "0.22.0"            # M6 local builds (release binary); the reproducible image pins its own
-near_sandbox = "2.13.4"         # near-workspaces 0.23.0 / near-sandbox 0.3.16 default (M6)
-near_sdk = "5.30.2"         # from source-mirror Cargo.lock
+cargo_near = "0.24.0"            # M6 local builds (release binary); the reproducible image pins its own
+near_sandbox = "2.14.1"         # near-workspaces 0.24.2 / near-sandbox 0.4.2 default (M6)
+near_sdk = "5.32.1"         # from source-mirror Cargo.lock
 borsh = "1.8.1"             # from source-mirror Cargo.lock
 
 [protocol_reference]        # what each assumption's `source` was read against
 nomicon_commit = "a013a3fc08bdb50c9f39a1c7f62942bcc3107257"   # near/nearcore master (docs/ is nomicon.io), read 2026-10-09
-nearcore = "2.13.4"          # near-sandbox 2.13.4, commit 44f7ae6cd7ef08bab604e20a473bf77e35d4c993: what the RT-* tests ran on (M6)
-protocol_version = "86"       # ditto (RPC status of the sandbox)
+nearcore = "2.14.1"          # near-sandbox 2.14.1, commit 0ad2bdb2630e85bbacecab2a3b77072c78b46bc6: what the RT-* tests run on. Each observed_on names the version its text was recorded on
+protocol_version = "88"       # ditto (RPC status of the sandbox)
 near_proof_arena = "58fed3fa37cc1399c00e4f8f4121e90db72e08c6"  # contract v1; tools/upstream-watch.toml tracks changes
 
 [source_hashes]             # sha256 at pinned_commit; check-pin.sh recomputes
 "Cargo.toml" = "1cbed4b212bec393ad67cdd2179357355a6b137694c1b604638b2f3e6ee382af"
-"Cargo.lock" = "19bc037b9e8b8786414bdae1715480def3d6c27eb5ff7a0e9c77bd1e495ee24a"
+"Cargo.lock" = "4dd58d231472832b5a30553004d3d66389269a4b34343371f354e89b84774fe5"
 "README.md" = "7058851f9e115db794cb27b9baab34a3ead313184401358c4ddc2c2731133252"
 "core/Cargo.toml" = "86b3fe15cd85d92405c4896d53227132bdd9fa4d6510f6481b713b89748aeca0"
 "core/src/lib.rs" = "b7528a6e54ce5f72bccf6cb3a40bf010f6b5a59b4627a1be6e1102396e5eefed"
 "core/src/tests.rs" = "a5b29506a777012df246763a71d0d6bd7ac8f18c1927e341de766f8eab24c5b9"
-"contract/Cargo.toml" = "9f139bf531ff8e2441b071865d740d40ba51a792744763156f05bab53ef06e09"
+"contract/Cargo.toml" = "125f1c6ef5220c99701faf36844daf9df16076880ab1fa8a83e5d8f882a934ed"
 "contract/src/lib.rs" = "be9d35ba7a0cca151acf79882872eba18c6cf9078651fae94c35b55b389d0272"
 "sandbox/Cargo.toml" = "92653e3dd6dc210d28029aaccb1af70af722a8b9189b1457a52e803ffa24a6c9"
 "sandbox/src/lib.rs" = "955bc6fe5ea34c92f70e479b618046f26ad37637ed96a59c6192982d45b7ce18"

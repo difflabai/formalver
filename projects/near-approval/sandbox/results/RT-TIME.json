@@ -1,6 +1,6 @@
 {
   "height_strictly_increasing": true,
-  "near_sandbox": "2.13.4 (near-sandbox 0.3.16 default)",
+  "near_sandbox": "2.14.1 (near-sandbox 0.4.2 default)",
   "receipts_on_C": 80,
   "skipped_blocks": 80,
   "stored_time_is_receipt_block": true,

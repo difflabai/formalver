@@ -9,7 +9,7 @@
     "gas_burnt_tgas": 88.3,
     "return_bytes": 1299659
   },
-  "near_sandbox": "2.13.4 (near-sandbox 0.3.16 default)",
+  "near_sandbox": "2.14.1 (near-sandbox 0.4.2 default)",
   "proofs": 100,
   "return_limit_bytes": 4194304,
   "under_limits": {

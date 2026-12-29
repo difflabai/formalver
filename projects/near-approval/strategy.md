@@ -10,9 +10,9 @@ readable per request or as a paged log.
 
 | | |
 |---|---|
-| Pinned commit | `bd6ca4489ded21376a708245ed3799003eec5f2d`, trust-framework `main` (2026-12-13). Only `Cargo.lock` changed in `contracts/approval` since `01d55a7`. The [reproducible Wasm build](https://github.com/difflabai/trust-framework/actions/runs/49158964337/job/151223067428) reflects the new commit and `serde_json` version. Earlier pins include `249f932`, `af2c704`, `18f57cb`, `8635ca7`, `3426c92` and `5736251`. |
-| Crates | `approval-core` (`core/src/lib.rs`, 749 lines incl. docs). A dependency-free state machine, generic over account `A` and key `K`, holding *all* authorization and transition logic. `approval-contract` (`contract/src/lib.rs`, 976 lines incl. tests). A near-sdk 5.30.2 shell: env → `Caller`, `Store` over `LookupMap`, NEP-297 events, JSON views. |
-| In the TCB via `Cargo.lock` | near-sdk 5.30.2, near-sdk-macros 5.30.2, near-sdk-core 4.4.3, near-sdk-env 0.1.9, near-account-id 3.0.0, near-sys 0.4.1, borsh 1.8.1, serde_json 1.0.157 |
+| Pinned commit | `cf704370d800a809eca3fe48a0a8d0a406effb7a`, trust-framework `main` (2026-12-28). Only `Cargo.lock` and `contract/Cargo.toml` changed in `contracts/approval` since `bd6ca44`. The [reproducible Wasm build](https://github.com/difflabai/trust-framework/actions/runs/52381269604/job/162022158914) reflects the new commit, near-sdk 5.32.1 and the Rust 1.100.1 build image. Earlier pins include `bd6ca44`, `01d55a7`, `249f932`, `af2c704`, `18f57cb`, `8635ca7`, `3426c92` and `5736251`. |
+| Crates | `approval-core` (`core/src/lib.rs`, 749 lines incl. docs). A dependency-free state machine, generic over account `A` and key `K`, holding *all* authorization and transition logic. `approval-contract` (`contract/src/lib.rs`, 976 lines incl. tests). A near-sdk 5.32.1 shell: env → `Caller`, `Store` over `LookupMap`, NEP-297 events, JSON views. |
+| In the TCB via `Cargo.lock` | near-sdk 5.32.1, near-sdk-macros 5.32.1, near-sdk-core 4.5.1, near-sdk-env 0.1.11, near-account-id 3.0.0, near-sys 0.4.3, borsh 1.8.1, serde_json 1.0.157 |
 | Mirror | git submodule `projects/near-approval/source-mirror` (same pattern as ironclaw) |
 
 The split is deliberate. Every decision is in `approval-core`, which has no
@@ -20,9 +20,9 @@ dependencies, so Kani and Verus can target **the deployed logic itself**
 rather than a model of it. The shell is thin enough to cover with tests,
 review and wasm inspection.
 
-**Status (2026-12-27, pin `bd6ca44`).** The [unit and differential tests](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931502),
-[Wasm and sandbox checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931472) and [Prolog checks](https://github.com/difflabai/formalver/actions/runs/52167593543/job/161314931383)
-passed for the 32 properties that depend on `Cargo.lock`. Those properties remain in progress.
+**Status (2026-12-28, pin `cf70437`).** The unit and differential tests, Wasm and sandbox checks and Prolog checks
+for the 32 properties that depend on `Cargo.lock` ran on this pin in [PR #43](https://github.com/difflabai/formalver/pull/43/checks).
+Those properties remain in progress.
 The contract still needs a recorded specification approval after the repositories become public.
 The testnet demonstration at `approvals.difflabai.testnet` uses `081a3a6` and can be redeployed.
 
@@ -38,7 +38,7 @@ The testnet demonstration at `approvals.difflabai.testnet` uses `081a3a6` and ca
 | Ghost-store harnesses | M2 | `h_page_arith`, `h_proto_*`, `h_count_*`, `h_refine_*`, `h_store_laws_*`, `h_oracle_*`, `h_action_len(_multi)` green; nightly mutants job. |
 | Shell and store | M3 | `near-tests/` (`store_diff.rs`, `shell.rs`, `ident.rs`, golden Borsh), shell mutants killed, `wasm-surface.sh` clean, `api_facts.pl` generated; job `near-unit`. |
 | Verus on the real core | M5 | Path A (§7): the twin refines the spec machine for every core function, and INV, LEM, HIST, TR-1/2/3/4/6/7 and RD-1/2/4/5/7/8 are Verus lemmas at every size (49 properties on `layer = "verus"`); erasure check, canary, spec, code and paired mutants; job `verus`. |
-| Sandbox | M6 | RT-*, RT-TRACE, SH-9/10, RES-1, RES-3 and the reproducible-wasm surface diff pass on near-sandbox 2.13.4; job `sandbox`. Assumptions move to `in-progress` as their tests land. |
+| Sandbox | M6 | RT-*, RT-TRACE, SH-9/10, RES-1, RES-3 and the reproducible-wasm surface diff pass on near-sandbox 2.14.1; job `sandbox`. Assumptions move to `in-progress` as their tests land. |
 | Deployment | M7 | `check_deployment.sh` and `verifier_rules.pl` pass against a sandbox deployment; job `deploy-check`. Testnet demonstration `approvals.difflabai.testnet` is `081a3a6`, unlocked, not this pin. |
 
 **Statuses.** No K or V property has left `in-progress`: §12 requires a
@@ -857,9 +857,9 @@ facts.
 **Status (2026-10-15): M3 built; statuses `in-progress`.**
 
 - **`near-tests/`** depends on `approval-contract` and `approval-core` by
-  path and on near-sdk 5.30.2 with `unit-testing` (the real `VMLogic` of
-  near-vm-runner 0.37.4). Its `Cargo.lock` is the mirror's plus this crate's
-  own entry; `tests/lockfile.rs` checks the 258 shared packages. The
+  path and on near-sdk 5.32.1 with `unit-testing` (the real `VMLogic` of
+  near-vm-runner 0.39.1). Its `Cargo.lock` is the mirror's plus this crate's
+  own entry; `tests/lockfile.rs` checks the 256 shared packages. The
   contract is driven as the runtime drives it: every call starts from
   `state_read`, a successful call ends with `state_write` and a drop, and a
   panicking call is discarded with its writes (ASM-ATOMIC). Expected values
@@ -888,7 +888,7 @@ facts.
   swaps `pending` and `void`), plus two for PR #15. `run-mutants.sh` first
   checks the unpatched copy passes; all 12 are killed (about 13 min).
 - **`wasm-surface.sh`** builds with `cargo near build non-reproducible-wasm
-  --locked` (cargo-near 0.22.0, the version of the upstream reproducible
+  --locked` (cargo-near 0.24.0, the version of the upstream reproducible
   image) in a temporary copy, or takes `--wasm`/`--abi`; parses imports and
   exports in Python; diffs against `wasm-surface.expected` (16 methods,
   `contract_source_metadata`, `__contract_abi`, `memory`; 17 `env` imports);
@@ -897,9 +897,9 @@ facts.
 
 **Status (2026-10-15, M6 and M7 built; statuses `in-progress` pending the spec
 review).**
-- **`sandbox/`** is a standalone workspace (`near-workspaces` 0.24.0, the
-  default near-sandbox 2.13.4, protocol 86) with its lockfile seeded from the
-  mirror (`scripts/check-lock.py`: 343 shared packages, no mismatch).
+- **`sandbox/`** is a standalone workspace (`near-workspaces` 0.24.2, the
+  default near-sandbox 2.14.1, protocol 88) with its lockfile seeded from the
+  mirror (`scripts/check-lock.py`: 332 shared packages, no mismatch).
   `scripts/run-sandbox.sh` is the job: lockfile check, `scripts/build-res.sh`
   (the three helper contracts, via `cargo near`), `cargo test --locked`.
   `scripts/build-wasm.sh [non-reproducible|reproducible|reproducible-manual]`
@@ -910,19 +910,17 @@ review).**
   demo, RT-RESET), `trace.rs` (RT-TRACE). Tests that record an outcome write
   `results/<ID>.json`; the observations are copied into the `observed` field
   of the matching `[assumptions]` entries.
-- **Wasm under test:** the reproducible build of the pin, sha256
-  `3f48c2f2b121d359507ebc696c8a402e2ae7cba1c57552a5e18c49a65761bde9`,
-  `code_hash` `5G334oPHzjDvPLXKUSstbaf3BzUPaj1sWZnDhy5Baauv`, built with the
-  pinned `sourcescan/cargo-near:0.22.0-rust-1.97.0` image and cargo-near's
-  NEP-330 environment (`reproducible-manual`; the container needed a proxy).
-  Every test also passes on the non-reproducible host build (`ffdbb5a7…`).
+- **Wasm under test:** the reproducible build of the pin. `status.toml` and
+  `results/RT-CODEHASH.json` hold its hashes, and the mirror's
+  `contract/Cargo.toml` pins the build image. `reproducible-manual` runs the
+  same build where the container needs a proxy. On 2026-10-15 every test also
+  passed on a non-reproducible host build (`ffdbb5a7…`).
 - **RT-TRACE inputs** are checked in under `conformance/traces/`
   (`sandbox/scripts/gen-traces.sh`): `prolog.txt` (10 × 80 calls from
   `step/4`) and `core-random.txt` (the 200 random sequences, 30 calls each,
   from `kani/src/trace.rs`). Each step is compared with the trace file and
-  with the real core run on the host (see RT-TRACE in §5.9). The full run
-  (210 traces, 6,800 steps) passed on the reproducible wasm in 632 s with
-  `RT_TRACE_JOBS=6`.
+  with the real core run on the host (see RT-TRACE in §5.9). The full run is
+  210 traces, 6,800 steps; on 2026-10-15 it took 632 s with `RT_TRACE_JOBS=6`.
 - **Recorded outcomes:** see §5.9 (RT-METATX, RT-REVERT, RT-BATCH) and §5.8
   (SH-10). The event of a failed receipt **does** survive in its outcome
   (out of gas after the emit, `LackBalanceForState`, a failed batch), so
@@ -1183,8 +1181,8 @@ until its review is complete, including when later unrelated upstream commits ar
     registration, or should DEP-1 forbid them? *Answered 2026-10-17: refused
     at registration (trust-framework PR #19), checked by SH-13.*
 11. **OQ-11 (Nomicon at `3d14c010`, read 2026-12-27):** The cited pages now
-    describe protocol versions up to 89, which mainnet runs; the RT-* evidence
-    is from 86. No contract guard breaks, but these statements need a decision.
+    describe protocol versions up to 89, which mainnet runs; the RT-* tests
+    run on 88 (86 before pin `cf70437`). No contract guard breaks, but these statements need a decision.
     Until then `nomicon_commit` and the watch stay at `a013a3fc`.
     - *External calls* (protocol 89, ContextAPI and Receipts): a contract `X`
       can accept a call that no transaction signed. The receipts it creates

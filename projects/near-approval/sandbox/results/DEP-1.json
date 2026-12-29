@@ -38,7 +38,7 @@
       "PASS VER-8"
     ]
   },
-  "near_sandbox": "2.13.4 (near-sandbox 0.3.16 default)",
+  "near_sandbox": "2.14.1 (near-sandbox 0.4.2 default)",
   "wasm_kind": "reproducible",
   "wrong_code_hash": {
     "exit": 1,
